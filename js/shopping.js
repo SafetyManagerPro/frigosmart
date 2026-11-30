@@ -21,6 +21,7 @@
             const unit = document.getElementById('shop-unit').value;
             const location = document.getElementById('shop-loc').value;
             if (!name || isNaN(qty) || qty <= 0) return;
+            if (pendingShopBarcode) { rememberBarcode(pendingShopBarcode, { name, qty, unit }); pendingShopBarcode = ''; }
 
             shoppingList.push({ id: 'shop_' + Date.now(), name, qty, unit, location, checked: false });
             document.getElementById('shopping-form').reset();

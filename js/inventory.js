@@ -173,6 +173,7 @@
 
         function openItemModal(editId = null) {
             document.getElementById('item-form').reset();
+            pendingItemBarcode = '';
             if (editId) {
                 const item = inventory.find(i => i.id === editId);
                 if (!item) return;
@@ -201,6 +202,7 @@
             const unit = document.getElementById('item-unit').value;
             const expiry = document.getElementById('item-expiry').value;
             if (!name || isNaN(qty) || qty <= 0) return;
+            if (pendingItemBarcode) { rememberBarcode(pendingItemBarcode, { name, qty, unit }); pendingItemBarcode = ''; }
 
             if (id) {
                 const idx = inventory.findIndex(i => i.id === id);

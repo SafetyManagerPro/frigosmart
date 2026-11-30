@@ -2,6 +2,7 @@
         // ====================================================================
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
+            loadBarcodeCache();
             updateShoppingBadges();
             updateApiKeyStatusBadge();
             switchTab('inventory');

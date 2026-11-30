@@ -109,7 +109,8 @@
             const backup = {
                 version: 2,
                 exportedAt: new Date().toISOString(),
-                inventory, shoppingList, weeklyMenu, savedRecipes
+                inventory, shoppingList, weeklyMenu, savedRecipes,
+                barcodes: (typeof barcodeCache !== 'undefined') ? barcodeCache : {}
             };
             const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -134,6 +135,11 @@
                     weeklyMenu = data.weeklyMenu || {};
                     savedRecipes = data.savedRecipes || [];
                     sanitizeIds();
+                    if (data.barcodes && typeof data.barcodes === 'object' && !Array.isArray(data.barcodes) && typeof barcodeCache !== 'undefined') {
+                        Object.entries(data.barcodes).forEach(([code, v]) => {
+                            if (isValidBarcode(code) && v && typeof v.name === 'string') rememberBarcode(code, v);
+                        });
+                    }
                     saveData();
                     switchTab(currentTab);
                     showToast('Backup importato con successo!');
