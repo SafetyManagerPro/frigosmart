@@ -66,7 +66,11 @@
         }
 
         function sanitizeIds() {
-            inventory.forEach(i => { i.id = safeId(i.id); });
+            inventory.forEach(i => {
+                i.id = safeId(i.id);
+                // Quantità "tipica" da riacquistare quando l'alimento finisce
+                if (!(i.buyQty > 0)) i.buyQty = i.qty;
+            });
             shoppingList.forEach(i => { i.id = safeId(i.id); });
             savedRecipes.forEach(r => { r.id = safeId(r.id); });
             Object.values(weeklyMenu).forEach(day => Object.values(day || {}).forEach(slot => {

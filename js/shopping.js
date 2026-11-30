@@ -29,9 +29,59 @@
             showToast(`"${name}" aggiunto alla lista!`);
         }
 
+        // Aggiunge alla lista della spesa un alimento terminato (senza duplicati)
+        function autoAddFinishedToShopping(item, lastQty) {
+            const name = item.name.trim();
+            const dup = shoppingList.some(s => !s.checked && s.name.toLowerCase().trim() === name.toLowerCase());
+            if (dup) return false;
+            shoppingList.push({
+                id: 'shop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name, qty: parseFloat(item.buyQty) || parseFloat(lastQty) || 1,
+                unit: item.unit || 'pz', location: item.location || 'Frigo',
+                checked: false, auto: true
+            });
+            saveData();
+            if (currentTab === 'shopping') renderShoppingList();
+            return true;
+        }
+
+        // Inserisce un articolo acquistato tra i prodotti disponibili (somma se esiste già)
+        function addPurchasedToInventory(p) {
+            const existing = inventory.find(inv => inv.name.toLowerCase().trim() === p.name.toLowerCase().trim() && inv.location === p.location);
+            if (existing) {
+                const pBase = toBaseUnit(p.qty, p.unit);
+                const eBase = toBaseUnit(existing.qty, existing.unit);
+                if (pBase.base === eBase.base) {
+                    existing.qty = parseFloat(fromBaseUnit(pBase.qty + eBase.qty, existing.unit).toFixed(2));
+                    existing.buyQty = Math.max(existing.buyQty || 0, p.qty);
+                    return;
+                }
+            }
+            inventory.push({
+                id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name: p.name, location: p.location, qty: p.qty, unit: p.unit, expiry: '', buyQty: p.qty
+            });
+        }
+
+        // Spunta = acquisto effettuato: l'articolo passa subito tra i prodotti disponibili
         function toggleShoppingCheck(id) {
             const item = shoppingList.find(i => i.id === id);
-            if (item) { item.checked = !item.checked; saveData(); renderShoppingList(); }
+            if (!item) return;
+            if (item.checked) { item.checked = false; saveData(); renderShoppingList(); return; }
+
+            const snapshot = { inventory: JSON.stringify(inventory), shoppingList: JSON.stringify(shoppingList) };
+            addPurchasedToInventory(item);
+            shoppingList = shoppingList.filter(i => i.id !== id);
+            saveData(); renderShoppingList();
+            showToast(`"${item.name}" acquistato e aggiunto in ${item.location}.`, 'success', {
+                label: 'Annulla',
+                onClick: () => {
+                    inventory = JSON.parse(snapshot.inventory);
+                    shoppingList = JSON.parse(snapshot.shoppingList);
+                    saveData(); renderShoppingList();
+                    if (currentTab === 'inventory') renderInventory();
+                }
+            });
         }
 
         function deleteShoppingItem(id) {
@@ -55,7 +105,7 @@
                     <label class="flex items-center gap-3 flex-1 cursor-pointer">
                         <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingCheck('${item.id}')" class="w-5 h-5 text-emerald-600 rounded-md cursor-pointer">
                         <div class="${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}">
-                            <p class="text-sm font-bold">${escapeHtml(item.name)}</p>
+                            <p class="text-sm font-bold">${escapeHtml(item.name)}${item.auto ? ' <span class="ml-1 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[10px] font-bold align-middle">Finito</span>' : ''}</p>
                             <p class="text-xs text-slate-500">${formatQty(item.qty)} ${escapeHtml(item.unit)} · <span class="font-semibold">${item.location}</span></p>
                         </div>
                     </label>
@@ -66,21 +116,7 @@
         function movePurchasedToInventory() {
             const purchased = shoppingList.filter(i => i.checked);
             if (purchased.length === 0) return;
-            purchased.forEach(p => {
-                const existing = inventory.find(inv => inv.name.toLowerCase().trim() === p.name.toLowerCase().trim() && inv.location === p.location);
-                if (existing) {
-                    const pBase = toBaseUnit(p.qty, p.unit);
-                    const eBase = toBaseUnit(existing.qty, existing.unit);
-                    if (pBase.base === eBase.base) {
-                        existing.qty = parseFloat(fromBaseUnit(pBase.qty + eBase.qty, existing.unit).toFixed(2));
-                        return;
-                    }
-                }
-                inventory.push({
-                    id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                    name: p.name, location: p.location, qty: p.qty, unit: p.unit, expiry: ''
-                });
-            });
+            purchased.forEach(p => addPurchasedToInventory(p));
             shoppingList = shoppingList.filter(i => !i.checked);
             saveData(); renderShoppingList();
             showToast(`${purchased.length} articoli spostati nell'Inventario!`);

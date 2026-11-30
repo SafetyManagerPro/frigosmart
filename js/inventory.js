@@ -161,7 +161,9 @@
             const newQty = parseFloat((item.qty + dir * step).toFixed(2));
             if (newQty <= 0) {
                 inventory = inventory.filter(i => i.id !== id);
-                showToast(`"${item.name}" terminato e rimosso.`, 'info');
+                selectedMainIds.delete(id);
+                const added = autoAddFinishedToShopping(item, item.qty);
+                showToast(added ? `"${item.name}" terminato: aggiunto alla Lista Spesa.` : `"${item.name}" terminato e rimosso.`, 'info');
             } else {
                 item.qty = newQty;
             }
@@ -202,10 +204,13 @@
 
             if (id) {
                 const idx = inventory.findIndex(i => i.id === id);
-                if (idx !== -1) inventory[idx] = { id, name, location, qty, unit, expiry };
+                if (idx !== -1) {
+                    const buyQty = Math.max(inventory[idx].buyQty || 0, qty);
+                    inventory[idx] = { id, name, location, qty, unit, expiry, buyQty };
+                }
                 showToast(`"${name}" aggiornato!`);
             } else {
-                inventory.push({ id: 'inv_' + Date.now(), name, location, qty, unit, expiry });
+                inventory.push({ id: 'inv_' + Date.now(), name, location, qty, unit, expiry, buyQty: qty });
                 showToast(`"${name}" aggiunto in ${location}!`);
             }
             saveData(); closeItemModal(); renderInventory();

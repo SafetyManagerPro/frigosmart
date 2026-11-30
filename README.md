@@ -7,6 +7,7 @@ menu settimanale e ricette generate con Google Gemini (anche per Monsieur Cuisin
 - Inventario con scadenze e filtro "in scadenza"
 - Svuota-Frigo: ricette che usano per primi gli alimenti in scadenza
 - Libreria di 23 ricette pronte (anche per Monsieur Cuisine) che funziona senza AI e senza chiave API
+- Lista della spesa automatica: quando un alimento finisce viene aggiunto da solo; spuntandolo come acquistato torna tra i prodotti disponibili (con Annulla)
 - Menu settimanale, lista della spesa (copia per WhatsApp), ricette salvate
 - Backup e ripristino in JSON
 
