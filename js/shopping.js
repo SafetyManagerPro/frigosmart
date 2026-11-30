@@ -54,24 +54,51 @@
                 if (pBase.base === eBase.base) {
                     existing.qty = parseFloat(fromBaseUnit(pBase.qty + eBase.qty, existing.unit).toFixed(2));
                     existing.buyQty = Math.max(existing.buyQty || 0, p.qty);
+                    // Con due lotti si tiene la scadenza più vicina (scelta prudente)
+                    if (p.expiry && (!existing.expiry || p.expiry < existing.expiry)) existing.expiry = p.expiry;
                     return;
                 }
             }
             inventory.push({
                 id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                name: p.name, location: p.location, qty: p.qty, unit: p.unit, expiry: '', buyQty: p.qty
+                name: p.name, location: p.location, qty: p.qty, unit: p.unit, expiry: p.expiry || '', buyQty: p.qty
             });
         }
 
-        // Spunta = acquisto effettuato: l'articolo passa subito tra i prodotti disponibili
+        // Spunta = acquisto effettuato: chiede la scadenza (facoltativa) e passa l'articolo ai prodotti disponibili
+        let pendingPurchaseId = null;
+
         function toggleShoppingCheck(id) {
             const item = shoppingList.find(i => i.id === id);
             if (!item) return;
             if (item.checked) { item.checked = false; saveData(); renderShoppingList(); return; }
+            pendingPurchaseId = id;
+            document.getElementById('purchase-name').textContent = item.name;
+            document.getElementById('purchase-expiry').value = '';
+            document.getElementById('purchase-modal').classList.remove('hidden');
+            renderShoppingList(); // riporta la spunta allo stato reale finché non si conferma
+        }
+
+        function closePurchaseModal() {
+            pendingPurchaseId = null;
+            document.getElementById('purchase-modal').classList.add('hidden');
+        }
+
+        function setPurchaseExpiryIn(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            document.getElementById('purchase-expiry').value = toLocalDateString(d);
+        }
+
+        function confirmPurchase(withExpiry) {
+            const item = shoppingList.find(i => i.id === pendingPurchaseId);
+            const expiry = withExpiry ? document.getElementById('purchase-expiry').value : '';
+            closePurchaseModal();
+            if (!item) return;
 
             const snapshot = { inventory: JSON.stringify(inventory), shoppingList: JSON.stringify(shoppingList) };
-            addPurchasedToInventory(item);
-            shoppingList = shoppingList.filter(i => i.id !== id);
+            addPurchasedToInventory({ ...item, expiry });
+            shoppingList = shoppingList.filter(i => i.id !== item.id);
             saveData(); renderShoppingList();
             showToast(`"${item.name}" acquistato e aggiunto in ${item.location}.`, 'success', {
                 label: 'Annulla',
