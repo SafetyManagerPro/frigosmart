@@ -42,6 +42,8 @@
                     btn.className = 'qf-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:border-indigo-400 transition-all';
                 }
             });
+
+            renderLibraryMatches();
         }
 
         function renderRecipeIngredientSelectors() {
@@ -52,6 +54,7 @@
 
             if (inventory.length === 0) {
                 container.innerHTML = `<p class="text-xs text-slate-400 p-2">Inventario vuoto. Aggiungi prima degli alimenti!</p>`;
+                renderLibraryMatches();
                 return;
             }
 
@@ -68,6 +71,7 @@
                     </button>
                 `;
             }).join('');
+            renderLibraryMatches();
         }
 
         function toggleMainIngredient(id) {

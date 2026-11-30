@@ -6,6 +6,7 @@ menu settimanale e ricette generate con Google Gemini (anche per Monsieur Cuisin
 ## Funzioni
 - Inventario con scadenze e filtro "in scadenza"
 - Svuota-Frigo: ricette che usano per primi gli alimenti in scadenza
+- Libreria di 23 ricette pronte (anche per Monsieur Cuisine) che funziona senza AI e senza chiave API
 - Menu settimanale, lista della spesa (copia per WhatsApp), ricette salvate
 - Backup e ripristino in JSON
 
@@ -28,3 +29,12 @@ un backup ogni tanto.
 - `css/styles.css`: stili
 - `manifest.webmanifest`, `sw.js`, `icons/`: installazione come app e uso offline
 - `js/`: `core` (stato, backup), `ui`, `inventory`, `recipes`, `gemini`, `menu`, `shopping`, `saved`, `main`
+
+## Rilasciare un aggiornamento
+1. Modifica il codice e incrementa `VERSION` in `sw.js`.
+2. Pubblica su `main`: GitHub Pages aggiorna il sito.
+3. Chi ha l'app aperta o installata vede l'avviso **Nuova versione disponibile**; con **Aggiorna** la pagina si ricarica. I dati salvati non vengono toccati.
+
+## Aggiungere ricette alla libreria
+Aggiungi un oggetto in `js/recipes-data.js` (stesso formato delle altre). Usa nomi di ingredienti brevi ("Uova", "Pollo")
+per farli combaciare con l'inventario. I parametri delle ricette MCS sono indicativi: verificali sul ricettario ufficiale.
