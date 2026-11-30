@@ -79,13 +79,13 @@
                         <i class="fa-solid fa-cart-shopping"></i> Spesa
                         <span id="nav-shopping-badge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] font-bold bg-emerald-600 text-white rounded-full">0</span>
                     </button>
-                    <button onclick="switchTab('saved')" data-tab="saved" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
-                        <i class="fa-solid fa-bookmark"></i> Salvate
-                    </button>
-                </nav>
-
-                <!-- Azioni Header: Backup + Aggiungi -->
+                <!-- Azioni Header: API Key + Backup + Aggiungi -->
                 <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button onclick="openApiSettingsModal()" class="px-2.5 py-2 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 border border-slate-200/80 rounded-xl transition-colors flex items-center gap-1.5 text-xs font-bold" title="Impostazioni Chiave API Gemini">
+                        <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0"></span>
+                        <i class="fa-solid fa-gear text-xs"></i>
+                        <span class="hidden sm:inline">API Key</span>
+                    </button>
                     <button onclick="exportBackup()" class="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors" title="Esporta Backup (JSON)">
                         <i class="fa-solid fa-download text-sm"></i>
                     </button>
@@ -603,6 +603,63 @@
         </div>
     </div>
 
+    <!-- ==================== MODALE IMPOSTAZIONI AI (GOOGLE GEMINI) ==================== -->
+    <div id="api-settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl animate-slide-up space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-key text-indigo-600"></i>
+                    Impostazioni AI (Google Gemini)
+                </h3>
+                <button onclick="closeApiSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <div class="p-3 bg-indigo-50/70 border border-indigo-200/80 rounded-xl text-xs text-slate-700 space-y-1.5 leading-relaxed">
+                <p class="font-bold text-indigo-900"><i class="fa-solid fa-circle-info mr-1"></i>Come ottenere la chiave gratuita per GitHub Pages:</p>
+                <ol class="list-decimal list-inside space-y-1 text-slate-600">
+                    <li>Vai su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 font-bold underline">aistudio.google.com/apikey</a> e accedi con Google.</li>
+                    <li>Clicca su <strong>Create API key</strong> e copia la chiave (<code class="bg-white px-1 rounded">AIza...</code>).</li>
+                    <li>Incollala qui sotto: viene salvata <strong>solo nel tuo browser</strong> (mai su GitHub e mai nei backup JSON).</li>
+                </ol>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label for="api-key-input" class="block text-xs font-bold text-slate-600 mb-1">Chiave API Google AI Studio</label>
+                    <div class="relative">
+                        <input type="password" id="api-key-input" autocomplete="off" placeholder="AIzaSy..." class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1" title="Mostra/Nascondi">
+                            <i id="api-key-eye-icon" class="fa-solid fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="api-model-select" class="block text-xs font-bold text-slate-600 mb-1">Modello Gemini</label>
+                    <select id="api-model-select" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                        <option value="gemini-2.5-flash">gemini-2.5-flash (Consigliato / Gratuito)</option>
+                        <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+                        <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                    </select>
+                </div>
+
+                <div id="api-test-status" class="hidden p-2.5 rounded-xl text-xs font-semibold"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-2">
+                <button type="button" id="btn-test-api" onclick="testApiConnection()" class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-plug"></i> Testa Connessione
+                </button>
+                <button type="button" onclick="removeApiKey()" class="px-3 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-trash-can"></i> Rimuovi chiave
+                </button>
+                <button type="button" onclick="saveApiSettings()" class="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-sm transition-all">
+                    Salva
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== CONTAINER TOAST ==================== -->
     <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
@@ -615,7 +672,9 @@
             INVENTORY: 'frigosmart_v2_inventory',
             SHOPPING: 'frigosmart_v2_shopping',
             MENU: 'frigosmart_v2_menu',
-            SAVED_RECIPES: 'frigosmart_v2_saved_recipes'
+            SAVED_RECIPES: 'frigosmart_v2_saved_recipes',
+            API_KEY: 'frigosmart_gemini_api_key',
+            API_MODEL: 'frigosmart_gemini_model'
         };
 
         const DAYS_OF_WEEK = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
@@ -1123,9 +1182,111 @@
             renderRecipeIngredientSelectors();
         }
 
+        // ====================================================================
+        // GESTIONE CHIAVE API GOOGLE AI STUDIO (GITHUB PAGES)
+        // ====================================================================
+        function getStoredApiKey() {
+            return (localStorage.getItem(STORAGE_KEYS.API_KEY) || '').trim();
+        }
+
+        function getStoredApiModel() {
+            return localStorage.getItem(STORAGE_KEYS.API_MODEL) || 'gemini-2.5-flash';
+        }
+
+        function updateApiKeyStatusBadge() {
+            const dot = document.getElementById('api-status-dot');
+            if (!dot) return;
+            const hasKey = getStoredApiKey().length > 0;
+            dot.className = hasKey
+                ? 'w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0'
+                : 'w-2 h-2 rounded-full bg-amber-500 flex-shrink-0';
+        }
+
+        function openApiSettingsModal() {
+            document.getElementById('api-key-input').value = getStoredApiKey();
+            document.getElementById('api-key-input').type = 'password';
+            document.getElementById('api-key-eye-icon').className = 'fa-solid fa-eye text-sm';
+            document.getElementById('api-model-select').value = getStoredApiModel();
+            const statusBox = document.getElementById('api-test-status');
+            statusBox.classList.add('hidden');
+            statusBox.textContent = '';
+            document.getElementById('api-settings-modal').classList.remove('hidden');
+        }
+
+        function closeApiSettingsModal() {
+            document.getElementById('api-settings-modal').classList.add('hidden');
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('api-key-input');
+            const icon = document.getElementById('api-key-eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash text-sm';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye text-sm';
+            }
+        }
+
+        function saveApiSettings() {
+            const key = document.getElementById('api-key-input').value.trim();
+            const model = document.getElementById('api-model-select').value;
+            if (key) localStorage.setItem(STORAGE_KEYS.API_KEY, key);
+            else localStorage.removeItem(STORAGE_KEYS.API_KEY);
+            localStorage.setItem(STORAGE_KEYS.API_MODEL, model);
+            updateApiKeyStatusBadge();
+            closeApiSettingsModal();
+            showToast(key ? 'Chiave API e modello salvati nel browser!' : 'Impostazioni modello salvate.');
+        }
+
+        function removeApiKey() {
+            localStorage.removeItem(STORAGE_KEYS.API_KEY);
+            document.getElementById('api-key-input').value = '';
+            updateApiKeyStatusBadge();
+            const statusBox = document.getElementById('api-test-status');
+            statusBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600';
+            statusBox.textContent = 'Chiave API rimossa dal browser.';
+            statusBox.classList.remove('hidden');
+            showToast('Chiave API rimossa.', 'info');
+        }
+
+        async function testApiConnection() {
+            const key = document.getElementById('api-key-input').value.trim();
+            const model = document.getElementById('api-model-select').value;
+            const statusBox = document.getElementById('api-test-status');
+            const btn = document.getElementById('btn-test-api');
+
+            statusBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700';
+            statusBox.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Verifica connessione in corso...';
+            statusBox.classList.remove('hidden');
+            btn.disabled = true;
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: 'Rispondi solo: OK' }] }] })
+                });
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData?.error?.message || `Errore HTTP ${res.status}`);
+                }
+                statusBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                statusBox.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i>Connessione riuscita con <strong>${model}</strong>! Ricorda di cliccare Salva.`;
+            } catch (err) {
+                statusBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                statusBox.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1.5"></i>Connessione fallita: ${escapeHtml(err.message)}`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
         async function callGeminiWithBackoff(payload, maxRetries = 3) {
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const apiKey = getStoredApiKey();
+            const model = getStoredApiModel();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
             let delay = 1000;
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
                 try {
@@ -1134,6 +1295,11 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
                     });
+                    if (res.status === 403 || res.status === 400) {
+                        const err = new Error('API_KEY_ERROR');
+                        err.code = 'API_KEY_ERROR';
+                        throw err;
+                    }
                     if (!res.ok) {
                         if (attempt < maxRetries && (res.status === 429 || res.status >= 500)) {
                             await new Promise(r => setTimeout(r, delay));
@@ -1144,6 +1310,7 @@
                     }
                     return await res.json();
                 } catch (err) {
+                    if (err.code === 'API_KEY_ERROR') throw err;
                     if (attempt < maxRetries) {
                         await new Promise(r => setTimeout(r, delay));
                         delay *= 2;
@@ -1270,7 +1437,12 @@ ${mcsRules}
                 showToast('Ricetta generata con successo!');
             } catch (err) {
                 console.error(err);
-                showToast('Errore nella generazione della ricetta. Riprova tra poco.', 'error');
+                if (err.code === 'API_KEY_ERROR') {
+                    showToast('Chiave API mancante o non valida per GitHub Pages. Inserisci la tua chiave gratuita di Google AI Studio nelle Impostazioni.', 'error');
+                    openApiSettingsModal();
+                } else {
+                    showToast('Errore nella generazione della ricetta. Riprova tra poco.', 'error');
+                }
                 document.getElementById('recipe-empty-state').classList.remove('hidden');
             } finally {
                 document.getElementById('recipe-loading-state').classList.add('hidden');
@@ -1739,6 +1911,7 @@ ${mcsRules}
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
             updateShoppingBadges();
+            updateApiKeyStatusBadge();
             switchTab('inventory');
         });
     </script>
