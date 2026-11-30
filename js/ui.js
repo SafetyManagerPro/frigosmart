@@ -61,7 +61,8 @@
                 info: 'fa-circle-info text-white'
             };
             toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-lg flex items-center gap-3 text-xs sm:text-sm font-semibold animate-slide-up ${styles[type] || styles.success}`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.success} text-base"></i><span class="flex-1">${message}</span>`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.success} text-base"></i><span class="flex-1"></span>`;
+            toast.querySelector('span').textContent = message;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
