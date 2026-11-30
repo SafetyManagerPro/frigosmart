@@ -1,11 +1,11 @@
 // Service worker: network-first con fallback su cache, così l'app si apre anche offline
 // e non resta mai ferma su una versione vecchia del codice.
 // Per rilasciare un aggiornamento: incrementa VERSION. Gli utenti vedranno l'avviso "Nuova versione disponibile".
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const CACHE = 'frigosmart-' + VERSION;
 const SHELL = [
   './', './index.html', './css/styles.css', './manifest.webmanifest',
-  './js/core.js', './js/ui.js', './js/inventory.js', './js/recipes-data.js', './js/recipes.js', './js/library.js', './js/gemini.js',
+  './js/core.js', './js/ui.js', './js/inventory.js', './js/recipes-data.js', './js/recipes.js', './js/library.js', './js/scanner.js', './js/gemini.js',
   './js/menu.js', './js/shopping.js', './js/saved.js', './js/main.js',
   './icons/icon-192.png', './icons/icon-512.png'
 ];
