@@ -253,7 +253,7 @@ ${mcsRules}
             } catch (err) {
                 console.error(err);
                 if (err.code === 'API_KEY_ERROR') {
-                    showToast('Chiave API mancante o non valida . Inserisci la tua chiave gratuita di Google AI Studio nelle Impostazioni.', 'error');
+                    showToast('Chiave API mancante o non valida. Inserisci la tua chiave gratuita di Google AI Studio nelle Impostazioni.', 'error');
                     openApiSettingsModal();
                 } else {
                     showToast('Errore nella generazione della ricetta. Riprova tra poco.', 'error');

@@ -1,15 +1,22 @@
 // Service worker: network-first con fallback su cache, così l'app si apre anche offline
 // e non resta mai ferma su una versione vecchia del codice.
-const CACHE = 'frigosmart-v1';
+// Per rilasciare un aggiornamento: incrementa VERSION. Gli utenti vedranno l'avviso "Nuova versione disponibile".
+const VERSION = '1.1.0';
+const CACHE = 'frigosmart-' + VERSION;
 const SHELL = [
   './', './index.html', './css/styles.css', './manifest.webmanifest',
-  './js/core.js', './js/ui.js', './js/inventory.js', './js/recipes.js', './js/gemini.js',
+  './js/core.js', './js/ui.js', './js/inventory.js', './js/recipes-data.js', './js/recipes.js', './js/library.js', './js/gemini.js',
   './js/menu.js', './js/shopping.js', './js/saved.js', './js/main.js',
   './icons/icon-192.png', './icons/icon-512.png'
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
+});
+
+// L'aggiornamento si attiva solo quando l'utente preme "Aggiorna" nell'app
+self.addEventListener('message', e => {
+  if (e.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', e => {

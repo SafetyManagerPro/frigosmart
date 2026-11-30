@@ -249,6 +249,16 @@
                         <i class="fa-solid fa-sparkles"></i>
                         <span>Genera Ricetta con Gemini AI</span>
                     </button>
+
+                    <!-- Ricette pronte (senza AI) -->
+                    <div class="pt-4 border-t border-slate-100 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500"><i class="fa-solid fa-book-open mr-1 text-emerald-600"></i>Ricette pronte (senza AI)</h3>
+                            <span id="library-count" class="text-[11px] font-semibold text-slate-400"></span>
+                        </div>
+                        <div id="library-matches" class="space-y-2"></div>
+                        <p class="text-[10px] text-slate-400 leading-snug">Funzionano anche senza chiave API. Se hai allergie o intolleranze, controlla sempre le etichette degli alimenti.</p>
+                    </div>
                 </div>
 
                 <!-- Risultato Ricetta (Destra) -->
@@ -648,6 +658,17 @@
         </div>
     </div>
 
+    <!-- ==================== AVVISO AGGIORNAMENTO APP ==================== -->
+    <div id="update-banner" class="hidden fixed top-3 inset-x-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:max-w-md z-[60] bg-indigo-600 text-white rounded-2xl shadow-xl p-3.5 flex items-center gap-3 animate-slide-up" role="status">
+        <i class="fa-solid fa-arrow-rotate-right text-lg flex-shrink-0"></i>
+        <div class="flex-1 min-w-0 text-xs leading-snug">
+            <p class="font-extrabold text-sm">Nuova versione disponibile</p>
+            <p class="opacity-90">I tuoi dati restano al sicuro.</p>
+        </div>
+        <button type="button" id="update-later" class="px-2.5 py-2 text-xs font-bold text-white/80 hover:text-white">Dopo</button>
+        <button type="button" id="update-now" class="px-3 py-2 bg-white text-indigo-700 rounded-xl text-xs font-extrabold shadow-sm">Aggiorna</button>
+    </div>
+
     <!-- ==================== CONTAINER TOAST ==================== -->
     <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
@@ -655,7 +676,9 @@
     <script src="js/core.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/inventory.js"></script>
+    <script src="js/recipes-data.js"></script>
     <script src="js/recipes.js"></script>
+    <script src="js/library.js"></script>
     <script src="js/gemini.js"></script>
     <script src="js/menu.js"></script>
     <script src="js/shopping.js"></script>
