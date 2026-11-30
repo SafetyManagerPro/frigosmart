@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FrigoSmart — Gestione Frigo, Ricette AI & Monsieur Cuisine Smart</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8faf9;
+            color: #1e293b;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes slideInUp {
+            from { transform: translateY(16px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-slide-up { animation: slideInUp 0.25s ease-out forwards; }
+        .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-8">
+
+    <!-- ==================== HEADER & NAVIGAZIONE DESKTOP ==================== -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-2">
+                <!-- Logo -->
+                <div class="flex items-center gap-2.5 cursor-pointer flex-shrink-0" onclick="switchTab('inventory')">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+                        <i class="fa-solid fa-leaf text-base sm:text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-800 leading-none">
+                            Frigo<span class="text-emerald-600">Smart</span>
+                        </h1>
+                        <p class="text-[10px] font-semibold text-indigo-600 hidden sm:block">AI & Monsieur Cuisine Smart</p>
+                    </div>
+                </div>
+
+                <!-- Navigazione Desktop -->
+                <nav class="hidden lg:flex items-center gap-1 bg-slate-100/80 p-1 rounded-2xl border border-slate-200/60">
+                    <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-box-archive"></i> Inventario
+                    </button>
+                    <button onclick="switchTab('recipes')" data-tab="recipes" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Crea Ricetta
+                    </button>
+                    <button onclick="switchTab('menu')" data-tab="menu" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-week"></i> Menu
+                    </button>
+                    <button onclick="switchTab('shopping')" data-tab="shopping" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 relative">
+                        <i class="fa-solid fa-cart-shopping"></i> Spesa
+                        <span id="nav-shopping-badge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] font-bold bg-emerald-600 text-white rounded-full">0</span>
+                    </button>
+                    <button onclick="switchTab('saved')" data-tab="saved" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-bookmark"></i> Salvate
+                    </button>
+                </nav>
+
+                <!-- Azioni Header: Backup + Aggiungi -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button onclick="exportBackup()" class="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors" title="Esporta Backup (JSON)">
+                        <i class="fa-solid fa-download text-sm"></i>
+                    </button>
+                    <label class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer" title="Importa Backup (JSON)">
+                        <i class="fa-solid fa-upload text-sm"></i>
+                        <input type="file" id="import-backup-input" accept=".json" onchange="importBackup(event)" class="hidden">
+                    </label>
+                    <button onclick="openItemModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm shadow-emerald-600/20 transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i>
+                        <span class="hidden sm:inline">Alimento</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CONTENUTO PRINCIPALE ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ================================================================ -->
+        <!-- TAB 1: INVENTARIO (FRIGO, FREEZER, DISPENSA)                     -->
+        <!-- ================================================================ -->
+        <section id="tab-inventory" class="tab-section space-y-5 animate-fade-in">
+            <!-- Statistiche & Pulsante Svuota-Frigo -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg flex-shrink-0">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Totale Alimenti</p>
+                        <p id="stat-total" class="text-2xl font-extrabold text-slate-800">0</p>
+                    </div>
+                </div>
+                <div onclick="setInventoryFilter('expiring')" class="bg-white rounded-2xl p-4 border border-amber-200/80 shadow-sm flex items-center gap-3 cursor-pointer hover:bg-amber-50/40 transition-colors">
+                    <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg flex-shrink-0">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600">In scadenza (≤3gg)</p>
+                        <p id="stat-expiring" class="text-2xl font-extrabold text-amber-700">0</p>
+                    </div>
+                </div>
+                <div onclick="setInventoryFilter('expired')" class="bg-white rounded-2xl p-4 border border-rose-200/80 shadow-sm flex items-center gap-3 cursor-pointer hover:bg-rose-50/40 transition-colors">
+                    <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg flex-shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Scaduti</p>
+                        <p id="stat-expired" class="text-2xl font-extrabold text-rose-700">0</p>
+                    </div>
+                </div>
+                <!-- Pulsante Svuota-Frigo -->
+                <button onclick="launchSvuotaFrigo()" class="col-span-2 lg:col-span-1 bg-gradient-to-br from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-2xl p-4 shadow-md shadow-amber-500/20 transition-all flex items-center justify-center gap-3 text-left group">
+                    <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg flex-shrink-0 group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-extrabold leading-tight">Svuota-Frigo</p>
+                        <p class="text-[11px] text-amber-50 font-medium">Cucina gli alimenti in scadenza</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Barra Filtri & Ricerca -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="setInventoryFilter('all')" data-filter="all" class="inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all">Tutti</button>
+                    <button onclick="setInventoryFilter('Frigo')" data-filter="Frigo" class="inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all">Frigo</button>
+                    <button onclick="setInventoryFilter('Freezer')" data-filter="Freezer" class="inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all">Freezer</button>
+                    <button onclick="setInventoryFilter('Dispensa')" data-filter="Dispensa" class="inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all">Dispensa</button>
+                    <button onclick="setInventoryFilter('expiring')" data-filter="expiring" class="inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all">In scadenza</button>
+                </div>
+                <div class="relative flex-1 md:max-w-xs">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="inventory-search" oninput="renderInventory()" placeholder="Cerca alimento..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500">
+                </div>
+            </div>
+
+            <!-- Griglia Alimenti -->
+            <div id="inventory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- TAB 2: CREA RICETTA (AI + MONSIEUR CUISINE SMART)                -->
+        <!-- ================================================================ -->
+        <section id="tab-recipes" class="tab-section hidden space-y-6 animate-fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Pannello Configurazione (Sinistra) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-5">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>
+                            Generatore Ricette AI
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Scegli il tipo di pasto, la modalità di cottura e almeno 1 ingrediente principale.</p>
+                    </div>
+
+                    <!-- Selettore Modalità di Cottura (Tradizionale vs MCS) -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Modalità di Cottura</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="setCookingMode('Tradizionale')" id="mode-btn-trad" class="p-3 rounded-xl border-2 text-left transition-all flex flex-col gap-1">
+                                <span class="text-sm font-extrabold">🍳 Tradizionale</span>
+                                <span class="text-[11px] opacity-80">Fornelli, forno, padella</span>
+                            </button>
+                            <button type="button" onclick="setCookingMode('MCS')" id="mode-btn-mcs" class="p-3 rounded-xl border-2 text-left transition-all flex flex-col gap-1">
+                                <span class="text-sm font-extrabold">🤖 Monsieur Cuisine</span>
+                                <span class="text-[11px] opacity-80">Parametri MCS Smart</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Selettore Tipo di Pasto -->
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Tipo di Pasto</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            <button type="button" onclick="setMealType('Colazione')" data-meal="Colazione" class="meal-type-btn py-2 px-2 rounded-xl text-xs font-bold border transition-all text-center">☀️ Colazione</button>
+                            <button type="button" onclick="setMealType('Pranzo')" data-meal="Pranzo" class="meal-type-btn py-2 px-2 rounded-xl text-xs font-bold border transition-all text-center">🍝 Pranzo</button>
+                            <button type="button" onclick="setMealType('Cena')" data-meal="Cena" class="meal-type-btn py-2 px-2 rounded-xl text-xs font-bold border transition-all text-center">🌙 Cena</button>
+                            <button type="button" onclick="setMealType('Spuntino/Dolce')" data-meal="Spuntino/Dolce" class="meal-type-btn py-2 px-2 rounded-xl text-xs font-bold border transition-all text-center">🍰 Spuntino</button>
+                        </div>
+                    </div>
+
+                    <!-- Selezione Ingrediente Principale -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+                            <span>Ingrediente Principale <span class="text-rose-500">*</span></span>
+                            <span id="selected-main-count" class="text-emerald-600 font-bold">0 selezionati</span>
+                        </label>
+                        <div id="recipe-main-ingredients" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto p-2.5 bg-slate-50 rounded-xl border border-slate-200/80"></div>
+                    </div>
+
+                    <!-- Toggle Auto-Aggiunta -->
+                    <div class="p-3 bg-emerald-50/70 border border-emerald-200/80 rounded-xl flex items-start gap-2.5">
+                        <input type="checkbox" id="auto-pick-toggle" checked class="mt-0.5 w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 cursor-pointer">
+                        <label for="auto-pick-toggle" class="text-xs text-slate-700 cursor-pointer leading-snug">
+                            <span class="font-bold text-emerald-800 block">Aggiungi automaticamente altri ingredienti disponibili</span>
+                            Dà priorità agli alimenti in scadenza nel tuo inventario.
+                        </label>
+                    </div>
+
+                    <!-- Porzioni & Filtri Rapidi -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <label for="recipe-servings" class="text-xs font-bold uppercase tracking-wider text-slate-500">Porzioni</label>
+                            <select id="recipe-servings" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                                <option value="1">1 persona</option>
+                                <option value="2" selected>2 persone</option>
+                                <option value="3">3 persone</option>
+                                <option value="4">4 persone</option>
+                                <option value="5">5 persone</option>
+                                <option value="6">6 persone</option>
+                                <option value="7">7 persone</option>
+                                <option value="8">8 persone</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Filtri Rapidi (opzionali)</label>
+                            <div id="quick-filters-container" class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="toggleQuickFilter('Veloce <25 min')" data-qf="Veloce <25 min" class="qf-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:border-indigo-400 transition-all">⚡ Veloce &lt;25 min</button>
+                                <button type="button" onclick="toggleQuickFilter('Vegetariano')" data-qf="Vegetariano" class="qf-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:border-indigo-400 transition-all">🥦 Vegetariano</button>
+                                <button type="button" onclick="toggleQuickFilter('Senza glutine')" data-qf="Senza glutine" class="qf-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:border-indigo-400 transition-all">🌾 Senza glutine</button>
+                                <button type="button" onclick="toggleQuickFilter('Senza lattosio')" data-qf="Senza lattosio" class="qf-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:border-indigo-400 transition-all">🥛 Senza lattosio</button>
+                                <button type="button" onclick="toggleQuickFilter('Leggero/Fit')" data-qf="Leggero/Fit" class="qf-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:border-indigo-400 transition-all">💪 Leggero/Fit</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pulsante Genera -->
+                    <button id="btn-generate-recipe" onclick="generateRecipe()" class="w-full py-3 px-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold rounded-xl shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-sparkles"></i>
+                        <span>Genera Ricetta con Gemini AI</span>
+                    </button>
+                </div>
+
+                <!-- Risultato Ricetta (Destra) -->
+                <div class="lg:col-span-7">
+                    <!-- Stato Vuoto -->
+                    <div id="recipe-empty-state" class="bg-white rounded-2xl p-10 border border-dashed border-slate-300 text-center space-y-3">
+                        <div class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl mx-auto">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <h3 class="text-base font-extrabold text-slate-800">Pronto a cucinare?</h3>
+                        <p class="text-sm text-slate-500 max-w-md mx-auto">Scegli se cucinare in modo <strong>Tradizionale</strong> o con il <strong>Monsieur Cuisine Smart (MCS)</strong>, seleziona almeno un ingrediente e lascia fare all'AI!</p>
+                    </div>
+
+                    <!-- Stato Caricamento -->
+                    <div id="recipe-loading-state" class="hidden bg-white rounded-2xl p-12 border border-slate-200 shadow-sm text-center space-y-4">
+                        <div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto"></div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-800">Lo Chef AI sta creando la ricetta...</h3>
+                            <p id="loading-subtitle" class="text-xs text-slate-500 mt-1">Calcolo dosi, tempi e parametri ottimali in corso.</p>
+                        </div>
+                    </div>
+
+                    <!-- Card Ricetta Generata -->
+                    <div id="recipe-result-card" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden animate-slide-up">
+                        <!-- Intestazione -->
+                        <div id="res-header-bg" class="bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white">
+                            <div class="flex flex-wrap items-center gap-2 text-xs font-bold mb-2">
+                                <span id="res-mcs-badge" class="hidden bg-white text-indigo-700 px-2.5 py-1 rounded-full shadow-sm"><i class="fa-solid fa-robot mr-1"></i>Monsieur Cuisine Smart</span>
+                                <span id="res-meal-badge" class="bg-white/20 px-2.5 py-1 rounded-full">Pranzo</span>
+                                <span id="res-time" class="bg-white/20 px-2.5 py-1 rounded-full"><i class="fa-regular fa-clock mr-1"></i>25 min</span>
+                                <span id="res-diff" class="bg-white/20 px-2.5 py-1 rounded-full"><i class="fa-solid fa-signal mr-1"></i>Facile</span>
+                                <span id="res-servings" class="bg-white/20 px-2.5 py-1 rounded-full"><i class="fa-solid fa-users mr-1"></i>2 porz.</span>
+                            </div>
+                            <h3 id="res-title" class="text-2xl font-extrabold leading-tight">Titolo Ricetta</h3>
+                            <p id="res-desc" class="text-sm text-white/90 mt-1.5"></p>
+                        </div>
+
+                        <div class="p-6 space-y-6">
+                            <!-- Ingredienti & Rimanenze -->
+                            <div class="space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                                        <i class="fa-solid fa-scale-balanced text-emerald-600"></i>
+                                        Ingredienti & Rimanenze
+                                    </h4>
+                                    <button id="btn-add-all-missing" onclick="addAllMissingToShopping()" class="hidden px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                                        <i class="fa-solid fa-cart-plus"></i> Aggiungi mancanti alla Spesa
+                                    </button>
+                                </div>
+                                <div id="res-ingredients-list" class="space-y-2"></div>
+                            </div>
+
+                            <!-- Procedimento -->
+                            <div class="space-y-3">
+                                <h4 class="text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                                    <i class="fa-solid fa-list-ol text-indigo-600"></i>
+                                    Procedimento Passo-Passo
+                                </h4>
+                                <ol id="res-steps-list" class="space-y-3 text-sm text-slate-700"></ol>
+                            </div>
+
+                            <!-- Azioni Ricetta -->
+                            <div class="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <button id="btn-cook-deduct" onclick="deductRecipeFromInventory()" class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-check-double"></i>
+                                    <span>Ho cucinato! Scala</span>
+                                </button>
+                                <button onclick="saveCurrentRecipeOnly()" class="py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-bookmark"></i>
+                                    <span>Salva Ricetta</span>
+                                </button>
+                                <button onclick="openSaveMenuModal()" class="py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-calendar-plus"></i>
+                                    <span>Aggiungi al Menu</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- TAB 3: MENU SETTIMANALE (COLAZIONE, PRANZO, CENA)                -->
+        <!-- ================================================================ -->
+        <section id="tab-menu" class="tab-section hidden space-y-5 animate-fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-week text-emerald-600"></i>
+                        Menu Settimanale
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Organizza <strong>Colazione</strong>, <strong>Pranzo</strong> e <strong>Cena</strong> da Lunedì a Domenica.</p>
+                </div>
+                <button onclick="confirmClearMenu()" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-trash-can"></i> Svuota settimana
+                </button>
+            </div>
+
+            <div id="weekly-menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3"></div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- TAB 4: LISTA DELLA SPESA SMART                                   -->
+        <!-- ================================================================ -->
+        <section id="tab-shopping" class="tab-section hidden space-y-6 animate-fade-in">
+            <div class="max-w-3xl mx-auto space-y-5">
+                <!-- Form Aggiunta Rapida -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                    <h2 class="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-cart-shopping text-emerald-600"></i>
+                        Aggiungi alla Lista Spesa
+                    </h2>
+                    <form id="shopping-form" onsubmit="addShoppingItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <input type="text" id="shop-name" required placeholder="Cosa devi comprare? (es. Mozzarella)" class="sm:col-span-5 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                        <input type="number" id="shop-qty" required min="0.1" step="any" value="1" placeholder="Qtà" class="sm:col-span-2 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <select id="shop-unit" class="sm:col-span-2 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            <option value="pz">pz</option>
+                            <option value="g">g</option>
+                            <option value="kg">kg</option>
+                            <option value="ml">ml</option>
+                            <option value="L">L</option>
+                            <option value="conf">conf</option>
+                        </select>
+                        <select id="shop-loc" class="sm:col-span-2 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            <option value="Frigo">Frigo</option>
+                            <option value="Freezer">Freezer</option>
+                            <option value="Dispensa">Dispensa</option>
+                        </select>
+                        <button type="submit" class="sm:col-span-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl py-2.5 flex items-center justify-center transition-all" title="Aggiungi">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Lista Articoli -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+                        <div>
+                            <h3 class="text-sm font-extrabold text-slate-800">Articoli da acquistare</h3>
+                            <p id="shopping-summary" class="text-xs text-slate-500">0 articoli</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="copyShoppingForWhatsApp()" class="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
+                                <i class="fa-brands fa-whatsapp text-emerald-600 text-sm"></i> Copia per WhatsApp
+                            </button>
+                            <button id="btn-move-purchased" onclick="movePurchasedToInventory()" class="hidden px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5">
+                                <i class="fa-solid fa-box-open"></i> Sposta in Inventario
+                            </button>
+                        </div>
+                    </div>
+                    <div id="shopping-list" class="divide-y divide-slate-100"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================ -->
+        <!-- TAB 5: RICETTE SALVATE                                           -->
+        <!-- ================================================================ -->
+        <section id="tab-saved" class="tab-section hidden space-y-5 animate-fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-bookmark text-indigo-600"></i>
+                        Ricette Salvate
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Riapri le tue ricette preferite e ricalcola le rimanenze attuali in 1 click.</p>
+                </div>
+                <!-- Filtri Ricette Salvate -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="saved-filter-meal" onchange="renderSavedRecipes()" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700">
+                        <option value="all">Tutti i pasti</option>
+                        <option value="Colazione">☀️ Colazione</option>
+                        <option value="Pranzo">🍝 Pranzo</option>
+                        <option value="Cena">🌙 Cena</option>
+                        <option value="Spuntino/Dolce">🍰 Spuntino/Dolce</option>
+                    </select>
+                    <select id="saved-filter-mode" onchange="renderSavedRecipes()" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700">
+                        <option value="all">Tutte le modalità</option>
+                        <option value="MCS">🤖 Monsieur Cuisine (MCS)</option>
+                        <option value="Tradizionale">🍳 Tradizionale</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="saved-recipes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+    </main>
+
+    <!-- ==================== NAVIGAZIONE MOBILE (BOTTOM BAR) ==================== -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 px-1 py-1.5 flex justify-around items-center shadow-lg">
+        <button onclick="switchTab('inventory')" data-tab="inventory" class="mobile-nav-btn flex flex-col items-center gap-0.5 p-1.5 rounded-xl text-[10px] font-bold transition-all min-w-[56px]">
+            <i class="fa-solid fa-box-archive text-base"></i><span>Inventario</span>
+        </button>
+        <button onclick="switchTab('recipes')" data-tab="recipes" class="mobile-nav-btn flex flex-col items-center gap-0.5 p-1.5 rounded-xl text-[10px] font-bold transition-all min-w-[56px]">
+            <i class="fa-solid fa-wand-magic-sparkles text-base"></i><span>Ricette AI</span>
+        </button>
+        <button onclick="switchTab('menu')" data-tab="menu" class="mobile-nav-btn flex flex-col items-center gap-0.5 p-1.5 rounded-xl text-[10px] font-bold transition-all min-w-[56px]">
+            <i class="fa-solid fa-calendar-week text-base"></i><span>Menu</span>
+        </button>
+        <button onclick="switchTab('shopping')" data-tab="shopping" class="mobile-nav-btn flex flex-col items-center gap-0.5 p-1.5 rounded-xl text-[10px] font-bold transition-all min-w-[56px] relative">
+            <i class="fa-solid fa-cart-shopping text-base"></i><span>Spesa</span>
+            <span id="mobile-shopping-badge" class="hidden absolute top-0.5 right-1 w-4 h-4 text-[9px] font-bold bg-emerald-600 text-white rounded-full flex items-center justify-center">0</span>
+        </button>
+        <button onclick="switchTab('saved')" data-tab="saved" class="mobile-nav-btn flex flex-col items-center gap-0.5 p-1.5 rounded-xl text-[10px] font-bold transition-all min-w-[56px]">
+            <i class="fa-solid fa-bookmark text-base"></i><span>Salvate</span>
+        </button>
+    </nav>
+
+    <!-- ==================== MODALE AGGIUNGI/MODIFICA ALIMENTO ==================== -->
+    <div id="item-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl animate-slide-up space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="item-modal-title" class="text-lg font-extrabold text-slate-800">Aggiungi Alimento</h3>
+                <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="item-form" onsubmit="saveInventoryItem(event)" class="space-y-3.5">
+                <input type="hidden" id="item-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nome alimento *</label>
+                    <input type="text" id="item-name" required placeholder="Es. Petto di pollo, Riso Carnaroli..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Posizione / Categoria</label>
+                    <select id="item-location" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <option value="Frigo">Frigo</option>
+                        <option value="Freezer">Freezer</option>
+                        <option value="Dispensa">Dispensa</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Quantità *</label>
+                        <input type="number" id="item-qty" required min="0.01" step="any" placeholder="Es. 500" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Unità</label>
+                        <select id="item-unit" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            <option value="g">g (grammi)</option>
+                            <option value="kg">kg (chili)</option>
+                            <option value="ml">ml (millilitri)</option>
+                            <option value="L">L (litri)</option>
+                            <option value="pz">pz (pezzi)</option>
+                            <option value="conf">conf (confezione)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Data di scadenza (opzionale)</label>
+                    <input type="date" id="item-expiry" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeItemModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">Annulla</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE AGGIUNGI AL MENU (DA RICETTA) ==================== -->
+    <div id="save-menu-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl animate-slide-up space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-800">Aggiungi al Menu</h3>
+                <button onclick="closeSaveMenuModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Giorno</label>
+                    <select id="menu-modal-day" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <option value="Lunedì">Lunedì</option>
+                        <option value="Martedì">Martedì</option>
+                        <option value="Mercoledì">Mercoledì</option>
+                        <option value="Giovedì">Giovedì</option>
+                        <option value="Venerdì">Venerdì</option>
+                        <option value="Sabato">Sabato</option>
+                        <option value="Domenica">Domenica</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Fascia Pasto</label>
+                    <select id="menu-modal-meal" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        <option value="colazione">☀️ Colazione</option>
+                        <option value="pranzo">🍝 Pranzo</option>
+                        <option value="cena">🌙 Cena</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeSaveMenuModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">Annulla</button>
+                <button onclick="confirmSaveToMenu()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm">Conferma</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE ASSEGNA SLOT MENU ==================== -->
+    <div id="assign-slot-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl animate-slide-up space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="assign-slot-title" class="text-lg font-extrabold text-slate-800">Aggiungi Pasto</h3>
+                <button onclick="closeAssignSlotModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Scegli da Ricette Salvate</label>
+                    <select id="assign-saved-select" onchange="document.getElementById('assign-free-text').value = ''" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"></select>
+                </div>
+                <div class="relative flex items-center justify-center">
+                    <div class="border-t border-slate-200 w-full"></div>
+                    <span class="bg-white px-2 text-[10px] font-bold text-slate-400 uppercase">oppure</span>
+                    <div class="border-t border-slate-200 w-full"></div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Scrivi un pasto libero</label>
+                    <input type="text" id="assign-free-text" oninput="document.getElementById('assign-saved-select').value = ''" placeholder="Es. Yogurt e muesli, Insalatona..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                </div>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeAssignSlotModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">Annulla</button>
+                <button onclick="saveAssignedSlot()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm">Salva Pasto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE CONFERMA GENERICO ==================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl animate-slide-up space-y-4">
+            <div class="flex items-center gap-3 text-rose-600">
+                <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 id="confirm-title" class="text-base font-extrabold text-slate-800">Conferma</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600"></p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">Annulla</button>
+                <button id="confirm-action-btn" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-sm">Conferma</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CONTAINER TOAST ==================== -->
+    <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ==================== JAVASCRIPT APPLICATIVO ==================== -->
+    <script>
+        // ====================================================================
+        // STATO APPLICATIVO & COSTANTI
+        // ====================================================================
+        const STORAGE_KEYS = {
+            INVENTORY: 'frigosmart_v2_inventory',
+            SHOPPING: 'frigosmart_v2_shopping',
+            MENU: 'frigosmart_v2_menu',
+            SAVED_RECIPES: 'frigosmart_v2_saved_recipes'
+        };
+
+        const DAYS_OF_WEEK = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+
+        let inventory = [];
+        let shoppingList = [];
+        let weeklyMenu = {};
+        let savedRecipes = [];
+
+        let currentTab = 'inventory';
+        let inventoryFilter = 'all';
+        let cookingMode = 'MCS'; // 'Tradizionale' | 'MCS'
+        let selectedMealType = 'Pranzo';
+        let selectedMainIds = new Set();
+        let selectedQuickFilters = new Set();
+
+        let currentGeneratedRecipe = null;
+        let currentRecipeAnalysis = [];
+        let recipeAlreadyDeducted = false;
+        let pendingSlotTarget = null;
+
+        function getRelativeDate(daysOffset) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            return d.toISOString().split('T')[0];
+        }
+
+        function getDefaultInventory() {
+            return [
+                { id: 'inv_1', name: 'Uova fresche', location: 'Frigo', qty: 6, unit: 'pz', expiry: getRelativeDate(2) },
+                { id: 'inv_2', name: 'Zucchine', location: 'Frigo', qty: 3, unit: 'pz', expiry: getRelativeDate(1) },
+                { id: 'inv_3', name: 'Latte fresco', location: 'Frigo', qty: 1, unit: 'L', expiry: getRelativeDate(2) },
+                { id: 'inv_4', name: 'Parmigiano Reggiano', location: 'Frigo', qty: 180, unit: 'g', expiry: getRelativeDate(15) },
+                { id: 'inv_5', name: 'Yogurt greco', location: 'Frigo', qty: 2, unit: 'conf', expiry: getRelativeDate(3) },
+                { id: 'inv_6', name: 'Petto di pollo surgelato', location: 'Freezer', qty: 500, unit: 'g', expiry: getRelativeDate(45) },
+                { id: 'inv_7', name: 'Piselli surgelati', location: 'Freezer', qty: 400, unit: 'g', expiry: getRelativeDate(90) },
+                { id: 'inv_8', name: 'Riso Carnaroli', location: 'Dispensa', qty: 1, unit: 'kg', expiry: getRelativeDate(180) },
+                { id: 'inv_9', name: 'Pasta (Penne)', location: 'Dispensa', qty: 500, unit: 'g', expiry: getRelativeDate(200) },
+                { id: 'inv_10', name: 'Farina 00', location: 'Dispensa', qty: 1, unit: 'kg', expiry: getRelativeDate(150) },
+                { id: 'inv_11', name: 'Olio EVO', location: 'Dispensa', qty: 750, unit: 'ml', expiry: getRelativeDate(240) }
+            ];
+        }
+
+        // ====================================================================
+        // PERSISTENZA & BACKUP JSON
+        // ====================================================================
+        function loadData() {
+            try {
+                const rawInv = localStorage.getItem(STORAGE_KEYS.INVENTORY);
+                inventory = rawInv ? JSON.parse(rawInv) : getDefaultInventory();
+                if (!rawInv) saveData();
+
+                shoppingList = JSON.parse(localStorage.getItem(STORAGE_KEYS.SHOPPING) || '[]');
+                weeklyMenu = JSON.parse(localStorage.getItem(STORAGE_KEYS.MENU) || '{}');
+                savedRecipes = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_RECIPES) || '[]');
+            } catch (err) {
+                inventory = getDefaultInventory();
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(inventory));
+                localStorage.setItem(STORAGE_KEYS.SHOPPING, JSON.stringify(shoppingList));
+                localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(weeklyMenu));
+                localStorage.setItem(STORAGE_KEYS.SAVED_RECIPES, JSON.stringify(savedRecipes));
+                updateShoppingBadges();
+            } catch (err) {
+                showToast('Errore nel salvataggio locale.', 'error');
+            }
+        }
+
+        function exportBackup() {
+            const backup = {
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                inventory, shoppingList, weeklyMenu, savedRecipes
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `frigosmart-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON esportato!');
+        }
+
+        function importBackup(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data.inventory)) throw new Error('Formato non valido');
+                    inventory = data.inventory || [];
+                    shoppingList = data.shoppingList || [];
+                    weeklyMenu = data.weeklyMenu || {};
+                    savedRecipes = data.savedRecipes || [];
+                    saveData();
+                    switchTab(currentTab);
+                    showToast('Backup importato con successo!');
+                } catch (err) {
+                    showToast('File di backup non valido.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ====================================================================
+        // NAVIGAZIONE & UI HELPERS
+        // ====================================================================
+        function switchTab(tabName) {
+            currentTab = tabName;
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 bg-white text-emerald-700 shadow-sm';
+                } else {
+                    btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900 hover:bg-white/50';
+                }
+            });
+
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.classList.add('text-emerald-600', 'bg-emerald-50');
+                    btn.classList.remove('text-slate-500');
+                } else {
+                    btn.classList.remove('text-emerald-600', 'bg-emerald-50');
+                    btn.classList.add('text-slate-500');
+                }
+            });
+
+            if (tabName === 'inventory') renderInventory();
+            if (tabName === 'recipes') {
+                updateRecipeControlStyles();
+                renderRecipeIngredientSelectors();
+            }
+            if (tabName === 'menu') renderWeeklyMenu();
+            if (tabName === 'shopping') renderShoppingList();
+            if (tabName === 'saved') renderSavedRecipes();
+        }
+
+        function updateShoppingBadges() {
+            const unbought = shoppingList.filter(i => !i.checked).length;
+            const dBadge = document.getElementById('nav-shopping-badge');
+            const mBadge = document.getElementById('mobile-shopping-badge');
+            if (unbought > 0) {
+                dBadge.textContent = unbought; dBadge.classList.remove('hidden');
+                mBadge.textContent = unbought; mBadge.classList.remove('hidden');
+            } else {
+                dBadge.classList.add('hidden'); mBadge.classList.add('hidden');
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-slate-800 text-white border-l-4 border-emerald-500',
+                error: 'bg-rose-600 text-white border-l-4 border-rose-900',
+                warning: 'bg-amber-500 text-white border-l-4 border-amber-700',
+                info: 'bg-indigo-600 text-white border-l-4 border-indigo-900'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-white',
+                warning: 'fa-triangle-exclamation text-white',
+                info: 'fa-circle-info text-white'
+            };
+            toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-lg flex items-center gap-3 text-xs sm:text-sm font-semibold animate-slide-up ${styles[type] || styles.success}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.success} text-base"></i><span class="flex-1">${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const btn = document.getElementById('confirm-action-btn');
+            const newBtn = btn.cloneNode(true);
+            btn.parentNode.replaceChild(newBtn, btn);
+            newBtn.addEventListener('click', () => { closeConfirmModal(); onConfirm(); });
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        // ====================================================================
+        // SCADENZE & CONVERSIONE UNITÀ (g<->kg, ml<->L)
+        // ====================================================================
+        function getDaysUntilExpiry(expiryStr) {
+            if (!expiryStr) return null;
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const exp = new Date(expiryStr + 'T00:00:00');
+            return Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function formatQty(val) {
+            return Number.isInteger(val) ? val : parseFloat(Number(val).toFixed(2));
+        }
+
+        function toBaseUnit(qty, unit) {
+            const u = (unit || '').toLowerCase().trim();
+            if (u === 'kg') return { qty: qty * 1000, base: 'g' };
+            if (u === 'g' || u === 'gr') return { qty: qty, base: 'g' };
+            if (u === 'l' || u === 'lt') return { qty: qty * 1000, base: 'ml' };
+            if (u === 'ml') return { qty: qty, base: 'ml' };
+            if (u === 'pz' || u === 'pezzi' || u === 'pezzo') return { qty: qty, base: 'pz' };
+            if (u === 'conf' || u === 'confezione' || u === 'confezioni') return { qty: qty, base: 'conf' };
+            return { qty: qty, base: u };
+        }
+
+        function fromBaseUnit(baseQty, targetUnit) {
+            const u = (targetUnit || '').toLowerCase().trim();
+            if (u === 'kg' || u === 'l' || u === 'lt') return baseQty / 1000;
+            return baseQty;
+        }
+
+        function formatSmartBase(baseQty, baseUnit) {
+            if (baseUnit === 'g' && baseQty >= 1000) return `${formatQty(baseQty / 1000)} kg`;
+            if (baseUnit === 'ml' && baseQty >= 1000) return `${formatQty(baseQty / 1000)} L`;
+            return `${formatQty(baseQty)} ${baseUnit}`;
+        }
+
+        // ====================================================================
+        // TAB 1: INVENTARIO (FRIGO, FREEZER, DISPENSA)
+        // ====================================================================
+        function setInventoryFilter(filter) {
+            inventoryFilter = filter;
+            renderInventory();
+        }
+
+        function launchSvuotaFrigo() {
+            const expiring = inventory.filter(i => {
+                const d = getDaysUntilExpiry(i.expiry);
+                return d !== null && d >= 0 && d <= 3;
+            });
+            selectedMainIds.clear();
+            if (expiring.length > 0) {
+                expiring.slice(0, 3).forEach(i => selectedMainIds.add(i.id));
+                showToast(`Preselezionati ${selectedMainIds.size} alimenti in scadenza!`, 'info');
+            } else {
+                showToast('Nessun alimento in scadenza entro 3 giorni! Scegli un ingrediente.', 'info');
+            }
+            switchTab('recipes');
+        }
+
+        function renderInventory() {
+            const expiringCount = inventory.filter(i => { const d = getDaysUntilExpiry(i.expiry); return d !== null && d >= 0 && d <= 3; }).length;
+            const expiredCount = inventory.filter(i => { const d = getDaysUntilExpiry(i.expiry); return d !== null && d < 0; }).length;
+
+            document.getElementById('stat-total').textContent = inventory.length;
+            document.getElementById('stat-expiring').textContent = expiringCount;
+            document.getElementById('stat-expired').textContent = expiredCount;
+
+            document.querySelectorAll('.inv-filter-btn').forEach(btn => {
+                if (btn.dataset.filter === inventoryFilter) {
+                    btn.className = 'inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-emerald-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'inv-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200';
+                }
+            });
+
+            const search = (document.getElementById('inventory-search').value || '').toLowerCase().trim();
+            let filtered = inventory.filter(item => {
+                if (!item.name.toLowerCase().includes(search)) return false;
+                if (inventoryFilter === 'Frigo' || inventoryFilter === 'Freezer' || inventoryFilter === 'Dispensa') {
+                    return item.location === inventoryFilter;
+                }
+                if (inventoryFilter === 'expiring') {
+                    const d = getDaysUntilExpiry(item.expiry);
+                    return d !== null && d >= 0 && d <= 3;
+                }
+                if (inventoryFilter === 'expired') {
+                    const d = getDaysUntilExpiry(item.expiry);
+                    return d !== null && d < 0;
+                }
+                return true;
+            });
+
+            filtered.sort((a, b) => (getDaysUntilExpiry(a.expiry) ?? 9999) - (getDaysUntilExpiry(b.expiry) ?? 9999));
+
+            const grid = document.getElementById('inventory-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 border border-dashed border-slate-300 text-center text-slate-400">
+                    <i class="fa-solid fa-box-open text-3xl mb-2"></i>
+                    <p class="text-sm font-bold text-slate-600">Nessun alimento trovato</p>
+                </div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const days = getDaysUntilExpiry(item.expiry);
+                let expBadge = '';
+                if (days !== null) {
+                    if (days < 0) expBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Scaduto</span>`;
+                    else if (days === 0) expBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Scade oggi</span>`;
+                    else if (days <= 3) expBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">Scade tra ${days} gg</span>`;
+                    else expBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500">${new Date(item.expiry + 'T00:00:00').toLocaleDateString('it-IT', { day: '2-digit', month: 'short' })}</span>`;
+                }
+
+                const locStyles = {
+                    Frigo: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+                    Freezer: 'bg-sky-50 text-sky-700 border-sky-200/70',
+                    Dispensa: 'bg-amber-50 text-amber-800 border-amber-200/70'
+                };
+                const locIcons = { Frigo: 'fa-temperature-low', Freezer: 'fa-icicles', Dispensa: 'fa-jar' };
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3.5">
+                        <div class="space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-bold text-slate-800 text-base leading-snug">${escapeHtml(item.name)}</h3>
+                                <div class="flex items-center gap-1">
+                                    <button onclick="openItemModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-emerald-600 rounded-lg hover:bg-emerald-50"><i class="fa-solid fa-pen text-xs"></i></button>
+                                    <button onclick="deleteInventoryItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50"><i class="fa-solid fa-trash text-xs"></i></button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${locStyles[item.location] || locStyles.Frigo}">
+                                    <i class="fa-solid ${locIcons[item.location] || 'fa-box'} mr-1"></i>${item.location}
+                                </span>
+                                ${expBadge}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                            <div class="flex items-center gap-2 bg-slate-50 p-1 rounded-xl border border-slate-200/80">
+                                <button onclick="adjustQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-slate-700 font-bold shadow-sm flex items-center justify-center"><i class="fa-solid fa-minus text-[10px]"></i></button>
+                                <span class="text-sm font-extrabold text-slate-800 min-w-[64px] text-center">${formatQty(item.qty)} ${escapeHtml(item.unit)}</span>
+                                <button onclick="adjustQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-slate-700 font-bold shadow-sm flex items-center justify-center"><i class="fa-solid fa-plus text-[10px]"></i></button>
+                            </div>
+                            <button onclick="quickAddToShopping('${escapeHtml(item.name).replace(/'/g, "\\'")}', ${item.qty}, '${item.unit}', '${item.location}')" class="px-2.5 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors flex items-center gap-1">
+                                <i class="fa-solid fa-cart-plus"></i> Spesa
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function adjustQty(id, dir) {
+            const item = inventory.find(i => i.id === id);
+            if (!item) return;
+            let step = 1;
+            if (item.unit === 'g' || item.unit === 'ml') step = 50;
+            else if (item.unit === 'kg' || item.unit === 'L') step = 0.25;
+
+            const newQty = parseFloat((item.qty + dir * step).toFixed(2));
+            if (newQty <= 0) {
+                inventory = inventory.filter(i => i.id !== id);
+                showToast(`"${item.name}" terminato e rimosso.`, 'info');
+            } else {
+                item.qty = newQty;
+            }
+            saveData();
+            renderInventory();
+        }
+
+        function openItemModal(editId = null) {
+            document.getElementById('item-form').reset();
+            if (editId) {
+                const item = inventory.find(i => i.id === editId);
+                if (!item) return;
+                document.getElementById('item-modal-title').textContent = 'Modifica Alimento';
+                document.getElementById('item-id').value = item.id;
+                document.getElementById('item-name').value = item.name;
+                document.getElementById('item-location').value = item.location;
+                document.getElementById('item-qty').value = item.qty;
+                document.getElementById('item-unit').value = item.unit;
+                document.getElementById('item-expiry').value = item.expiry || '';
+            } else {
+                document.getElementById('item-modal-title').textContent = 'Aggiungi Alimento';
+                document.getElementById('item-id').value = '';
+            }
+            document.getElementById('item-modal').classList.remove('hidden');
+        }
+
+        function closeItemModal() { document.getElementById('item-modal').classList.add('hidden'); }
+
+        function saveInventoryItem(e) {
+            e.preventDefault();
+            const id = document.getElementById('item-id').value;
+            const name = document.getElementById('item-name').value.trim();
+            const location = document.getElementById('item-location').value;
+            const qty = parseFloat(document.getElementById('item-qty').value);
+            const unit = document.getElementById('item-unit').value;
+            const expiry = document.getElementById('item-expiry').value;
+            if (!name || isNaN(qty) || qty <= 0) return;
+
+            if (id) {
+                const idx = inventory.findIndex(i => i.id === id);
+                if (idx !== -1) inventory[idx] = { id, name, location, qty, unit, expiry };
+                showToast(`"${name}" aggiornato!`);
+            } else {
+                inventory.push({ id: 'inv_' + Date.now(), name, location, qty, unit, expiry });
+                showToast(`"${name}" aggiunto in ${location}!`);
+            }
+            saveData(); closeItemModal(); renderInventory();
+            if (currentTab === 'recipes') renderRecipeIngredientSelectors();
+        }
+
+        function deleteInventoryItem(id) {
+            const item = inventory.find(i => i.id === id);
+            if (!item) return;
+            openConfirmModal('Elimina alimento', `Vuoi rimuovere "${item.name}" da ${item.location}?`, () => {
+                inventory = inventory.filter(i => i.id !== id);
+                selectedMainIds.delete(id);
+                saveData(); renderInventory();
+                showToast(`"${item.name}" eliminato.`, 'info');
+            });
+        }
+
+        // ====================================================================
+        // TAB 2: GENERATORE RICETTE AI (TRADIZIONALE + MONSIEUR CUISINE SMART)
+        // ====================================================================
+        function setCookingMode(mode) {
+            cookingMode = mode;
+            updateRecipeControlStyles();
+        }
+
+        function setMealType(meal) {
+            selectedMealType = meal;
+            updateRecipeControlStyles();
+        }
+
+        function toggleQuickFilter(qf) {
+            if (selectedQuickFilters.has(qf)) selectedQuickFilters.delete(qf);
+            else selectedQuickFilters.add(qf);
+            updateRecipeControlStyles();
+        }
+
+        function updateRecipeControlStyles() {
+            const btnTrad = document.getElementById('mode-btn-trad');
+            const btnMcs = document.getElementById('mode-btn-mcs');
+            if (cookingMode === 'MCS') {
+                btnMcs.className = 'p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-800 text-left transition-all flex flex-col gap-0.5 shadow-sm';
+                btnTrad.className = 'p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 text-left transition-all flex flex-col gap-0.5';
+            } else {
+                btnTrad.className = 'p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-left transition-all flex flex-col gap-0.5 shadow-sm';
+                btnMcs.className = 'p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 text-left transition-all flex flex-col gap-0.5';
+            }
+
+            document.querySelectorAll('.meal-type-btn').forEach(btn => {
+                if (btn.dataset.meal === selectedMealType) {
+                    btn.className = 'meal-type-btn py-2 px-2 rounded-xl text-xs font-bold border border-emerald-600 bg-emerald-600 text-white shadow-sm transition-all text-center';
+                } else {
+                    btn.className = 'meal-type-btn py-2 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:border-emerald-400 transition-all text-center';
+                }
+            });
+
+            document.querySelectorAll('.qf-btn').forEach(btn => {
+                if (selectedQuickFilters.has(btn.dataset.qf)) {
+                    btn.className = 'qf-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-indigo-600 bg-indigo-600 text-white transition-all';
+                } else {
+                    btn.className = 'qf-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:border-indigo-400 transition-all';
+                }
+            });
+        }
+
+        function renderRecipeIngredientSelectors() {
+            const container = document.getElementById('recipe-main-ingredients');
+            const validIds = new Set(inventory.map(i => i.id));
+            selectedMainIds.forEach(id => { if (!validIds.has(id)) selectedMainIds.delete(id); });
+            document.getElementById('selected-main-count').textContent = `${selectedMainIds.size} selezionat${selectedMainIds.size === 1 ? 'o' : 'i'}`;
+
+            if (inventory.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 p-2">Inventario vuoto. Aggiungi prima degli alimenti!</p>`;
+                return;
+            }
+
+            const sorted = [...inventory].sort((a, b) => (getDaysUntilExpiry(a.expiry) ?? 9999) - (getDaysUntilExpiry(b.expiry) ?? 9999));
+            container.innerHTML = sorted.map(item => {
+                const isSelected = selectedMainIds.has(item.id);
+                const days = getDaysUntilExpiry(item.expiry);
+                const expDot = (days !== null && days <= 3) ? `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block" title="In scadenza"></span>` : '';
+                return `
+                    <button type="button" onclick="toggleMainIngredient('${item.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 border ${isSelected ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'}">
+                        ${expDot}
+                        <span>${escapeHtml(item.name)}</span>
+                        <span class="opacity-75 text-[10px]">(${formatQty(item.qty)} ${item.unit})</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function toggleMainIngredient(id) {
+            if (selectedMainIds.has(id)) selectedMainIds.delete(id);
+            else selectedMainIds.add(id);
+            renderRecipeIngredientSelectors();
+        }
+
+        async function callGeminiWithBackoff(payload, maxRetries = 3) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) {
+                        if (attempt < maxRetries && (res.status === 429 || res.status >= 500)) {
+                            await new Promise(r => setTimeout(r, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        throw new Error(`Errore API (${res.status})`);
+                    }
+                    return await res.json();
+                } catch (err) {
+                    if (attempt < maxRetries) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    throw err;
+                }
+            }
+        }
+
+        async function generateRecipe() {
+            if (selectedMainIds.size === 0) {
+                showToast('Seleziona almeno 1 ingrediente principale!', 'warning');
+                return;
+            }
+
+            const autoPick = document.getElementById('auto-pick-toggle').checked;
+            const servings = parseInt(document.getElementById('recipe-servings').value, 10);
+            const filters = Array.from(selectedQuickFilters).join(', ') || 'Nessuno';
+            const mainItems = inventory.filter(i => selectedMainIds.has(i.id));
+
+            const invSummary = inventory.map(i => {
+                const days = getDaysUntilExpiry(i.expiry);
+                const exp = days !== null ? (days <= 3 ? `IN SCADENZA (${days} gg)` : `scade tra ${days} gg`) : 'nessuna scadenza';
+                return `- [ID: ${i.id}] ${i.name}: ${i.qty} ${i.unit} (${i.location}, ${exp})`;
+            }).join('\n');
+
+            const mcsRules = cookingMode === 'MCS' ? `
+MODALITÀ OBBLIGATORIA: MONSIEUR CUISINE SMART (MCS).
+Rispetta rigorosamente i limiti reali dell'MCS: boccale max 3L utili, temperatura 37°C-130°C (o "No calore"), velocità da 1 a 10 o Turbo, con la Farfalla NON superare MAI velocità 4.
+Per OGNI passaggio in "procedimento", compila i campi mcs:
+- programma: es. "Rosolare", "Impastare", "Cottura a vapore", "Frullare", "Cottura lenta", "Sous-vide", "Cuocere uova" oppure "" se manuale.
+- tempo: es. "10 min" o "15 sec" o "".
+- temperatura: es. "100°C", "120°C", "37°C", "No calore" o "".
+- velocita: es. "Vel. 1", "Vel. 5", "Turbo" o "".
+- antiorario: true se serve rotazione inversa per non tritare, altrimenti false.
+- accessorio: es. "Farfalla (max vel. 4)", "Cestello vapore", "Cestello interno", "Spatola", "Misurino" o "".` : `
+MODALITÀ: CUCINA TRADIZIONALE (fornelli/forno/padella). Lascia vuoti i campi mcs ("" e antiorario: false).`;
+
+            const prompt = `Crea una ricetta gustosa e realistica in italiano per: ${selectedMealType}.
+INGREDIENTI PRINCIPALI OBBLIGATORI:
+${mainItems.map(i => `- [ID: ${i.id}] ${i.name} (${i.qty} ${i.unit})`).join('\n')}
+
+INVENTARIO DISPONIBILE:
+${invSummary}
+
+OPZIONI:
+- Porzioni: ${servings}
+- Filtri richiesti: ${filters}
+- Auto-aggiunta altri ingredienti: ${autoPick ? 'SI (usa ingredienti disponibili dando priorità a quelli IN SCADENZA, aggiungi solo 1-2 ingredienti extra se davvero necessari).' : 'NO (usa principalmente quelli scelti + basi essenziali).'}
+${mcsRules}
+- Per ogni ingrediente presente nell'inventario riporta esattamente il suo "inventoryId" (es. "inv_1") e usa unità compatibili (g, kg, ml, L, pz, conf). Se non è in inventario, lascia "inventoryId": "".`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: {
+                    parts: [{ text: "Sei uno chef italiano esperto di cucina anti-spreco e di robot da cucina Monsieur Cuisine Smart. Rispondi esclusivamente con il JSON richiesto." }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            titolo: { type: "STRING" },
+                            descrizione: { type: "STRING" },
+                            tempoMinuti: { type: "INTEGER" },
+                            difficolta: { type: "STRING" },
+                            porzioni: { type: "INTEGER" },
+                            ingredienti: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        nome: { type: "STRING" },
+                                        quantita: { type: "NUMBER" },
+                                        unita: { type: "STRING" },
+                                        inventoryId: { type: "STRING" }
+                                    },
+                                    required: ["nome", "quantita", "unita", "inventoryId"]
+                                }
+                            },
+                            procedimento: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        testo: { type: "STRING" },
+                                        programma: { type: "STRING" },
+                                        tempo: { type: "STRING" },
+                                        temperatura: { type: "STRING" },
+                                        velocita: { type: "STRING" },
+                                        antiorario: { type: "BOOLEAN" },
+                                        accessorio: { type: "STRING" }
+                                    },
+                                    required: ["testo", "programma", "tempo", "temperatura", "velocita", "antiorario", "accessorio"]
+                                }
+                            }
+                        },
+                        required: ["titolo", "descrizione", "tempoMinuti", "difficolta", "porzioni", "ingredienti", "procedimento"]
+                    }
+                }
+            };
+
+            document.getElementById('recipe-empty-state').classList.add('hidden');
+            document.getElementById('recipe-result-card').classList.add('hidden');
+            document.getElementById('loading-subtitle').textContent = cookingMode === 'MCS'
+                ? 'Calcolo programmi, temperature, velocità e accessori per Monsieur Cuisine Smart...'
+                : 'Calcolo dosi, tempi e rimanenze dal tuo inventario...';
+            document.getElementById('recipe-loading-state').classList.remove('hidden');
+            document.getElementById('btn-generate-recipe').disabled = true;
+
+            try {
+                const result = await callGeminiWithBackoff(payload);
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text) throw new Error('Risposta vuota.');
+
+                const recipe = JSON.parse(text);
+                recipe.mode = cookingMode;
+                recipe.mealType = selectedMealType;
+
+                currentGeneratedRecipe = recipe;
+                recipeAlreadyDeducted = false;
+                renderGeneratedRecipe(recipe);
+                showToast('Ricetta generata con successo!');
+            } catch (err) {
+                console.error(err);
+                showToast('Errore nella generazione della ricetta. Riprova tra poco.', 'error');
+                document.getElementById('recipe-empty-state').classList.remove('hidden');
+            } finally {
+                document.getElementById('recipe-loading-state').classList.add('hidden');
+                document.getElementById('btn-generate-recipe').disabled = false;
+            }
+        }
+
+        function analyzeRecipeIngredients(recipe) {
+            return recipe.ingredienti.map(ing => {
+                let invItem = ing.inventoryId ? inventory.find(i => i.id === ing.inventoryId) : null;
+                if (!invItem) {
+                    const norm = ing.nome.toLowerCase().trim();
+                    invItem = inventory.find(i => i.name.toLowerCase().includes(norm) || norm.includes(i.name.toLowerCase()));
+                }
+
+                if (!invItem) {
+                    return {
+                        ...ing, status: 'missing', invItem: null,
+                        missingQty: ing.quantita, missingUnit: ing.unita,
+                        message: `Mancante — servono ${formatQty(ing.quantita)} ${ing.unita}`
+                    };
+                }
+
+                const reqBase = toBaseUnit(ing.quantita, ing.unita);
+                const invBase = toBaseUnit(invItem.qty, invItem.unit);
+
+                if (reqBase.base === invBase.base) {
+                    const diff = invBase.qty - reqBase.qty;
+                    if (diff >= -0.001) {
+                        return {
+                            ...ing, status: 'ok', invItem,
+                            usedInInvUnit: fromBaseUnit(reqBase.qty, invItem.unit),
+                            message: `Disponibile (${formatSmartBase(invBase.qty, invBase.base)}) → Restano ${formatSmartBase(Math.max(0, diff), invBase.base)}`
+                        };
+                    } else {
+                        const missBase = Math.abs(diff);
+                        return {
+                            ...ing, status: 'insufficient', invItem,
+                            usedInInvUnit: invItem.qty,
+                            missingQty: formatQty(fromBaseUnit(missBase, ing.unita)), missingUnit: ing.unita,
+                            message: `Parziale: hai ${formatSmartBase(invBase.qty, invBase.base)}, mancano ${formatSmartBase(missBase, reqBase.base)}`
+                        };
+                    }
+                } else {
+                    return {
+                        ...ing, status: 'ok', invItem, usedInInvUnit: 0,
+                        message: `In inventario: ${formatQty(invItem.qty)} ${invItem.unit}`
+                    };
+                }
+            });
+        }
+
+        function renderGeneratedRecipe(recipe) {
+            currentRecipeAnalysis = analyzeRecipeIngredients(recipe);
+
+            const isMcs = recipe.mode === 'MCS';
+            document.getElementById('res-header-bg').className = isMcs
+                ? 'bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white'
+                : 'bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white';
+
+            document.getElementById('res-mcs-badge').classList.toggle('hidden', !isMcs);
+            document.getElementById('res-meal-badge').textContent = recipe.mealType || 'Pasto';
+            document.getElementById('res-title').textContent = recipe.titolo;
+            document.getElementById('res-desc').textContent = recipe.descrizione;
+            document.getElementById('res-time').innerHTML = `<i class="fa-regular fa-clock mr-1"></i>${recipe.tempoMinuti} min`;
+            document.getElementById('res-diff').innerHTML = `<i class="fa-solid fa-signal mr-1"></i>${escapeHtml(recipe.difficolta)}`;
+            document.getElementById('res-servings').innerHTML = `<i class="fa-solid fa-users mr-1"></i>${recipe.porzioni} porz.`;
+
+            const missingItems = currentRecipeAnalysis.filter(a => a.status !== 'ok');
+            document.getElementById('btn-add-all-missing').classList.toggle('hidden', missingItems.length === 0);
+
+            document.getElementById('res-ingredients-list').innerHTML = currentRecipeAnalysis.map((item, idx) => {
+                if (item.status === 'ok') {
+                    return `
+                        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex items-center justify-between gap-2">
+                            <div>
+                                <p class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                    <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                                    ${escapeHtml(item.nome)} <span class="font-normal text-slate-600">(${formatQty(item.quantita)} ${escapeHtml(item.unita)})</span>
+                                </p>
+                                <p class="text-xs font-medium text-emerald-700 mt-0.5 ml-6">${item.message}</p>
+                            </div>
+                        </div>`;
+                }
+                const isPartial = item.status === 'insufficient';
+                const boxCls = isPartial ? 'bg-amber-50/80 border-amber-200' : 'bg-rose-50/80 border-rose-200';
+                const iconCls = isPartial ? 'fa-triangle-exclamation text-amber-600' : 'fa-circle-xmark text-rose-600';
+                const txtCls = isPartial ? 'text-amber-800' : 'text-rose-700';
+                return `
+                    <div class="p-3 rounded-xl ${boxCls} border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <p class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid ${iconCls}"></i>
+                                ${escapeHtml(item.nome)} <span class="font-normal text-slate-600">(${formatQty(item.quantita)} ${escapeHtml(item.unita)})</span>
+                            </p>
+                            <p class="text-xs font-semibold ${txtCls} mt-0.5 ml-6">${item.message}</p>
+                        </div>
+                        <button onclick="addSingleMissingToShopping(${idx})" class="self-start sm:self-center px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold flex items-center gap-1 flex-shrink-0">
+                            <i class="fa-solid fa-cart-plus text-emerald-600"></i> + Spesa
+                        </button>
+                    </div>`;
+            }).join('');
+
+            // Procedimento con Badge MCS
+            document.getElementById('res-steps-list').innerHTML = recipe.procedimento.map((step, i) => {
+                const badges = [];
+                if (isMcs) {
+                    if (step.programma) badges.push(`<span class="px-2 py-0.5 rounded-md bg-violet-100 text-violet-800 font-bold text-[11px]"><i class="fa-solid fa-microchip mr-1"></i>${escapeHtml(step.programma)}</span>`);
+                    if (step.tempo) badges.push(`<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[11px]"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(step.tempo)}</span>`);
+                    if (step.temperatura) badges.push(`<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 font-bold text-[11px]"><i class="fa-solid fa-temperature-half mr-1"></i>${escapeHtml(step.temperatura)}</span>`);
+                    if (step.velocita) badges.push(`<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 font-bold text-[11px]"><i class="fa-solid fa-gauge-high mr-1"></i>${escapeHtml(step.velocita)}</span>`);
+                    if (step.antiorario) badges.push(`<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-bold text-[11px]">🔄 Antiorario</span>`);
+                    if (step.accessorio) badges.push(`<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[11px]">${step.accessorio.toLowerCase().includes('farfalla') ? '🦋 ' : '🔧 '}${escapeHtml(step.accessorio)}</span>`);
+                }
+                const badgeRow = badges.length > 0 ? `<div class="flex flex-wrap gap-1.5 mt-2">${badges.join('')}</div>` : '';
+                return `
+                    <li class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70 flex gap-3 items-start">
+                        <span class="w-6 h-6 rounded-full ${isMcs ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'} font-extrabold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">${i + 1}</span>
+                        <div class="flex-1">
+                            <p class="leading-relaxed text-slate-700">${escapeHtml(step.testo || step)}</p>
+                            ${badgeRow}
+                        </div>
+                    </li>`;
+            }).join('');
+
+            const btnDeduct = document.getElementById('btn-cook-deduct');
+            btnDeduct.disabled = recipeAlreadyDeducted;
+            btnDeduct.innerHTML = recipeAlreadyDeducted
+                ? `<i class="fa-solid fa-check"></i><span>Già scalata</span>`
+                : `<i class="fa-solid fa-check-double"></i><span>Ho cucinato! Scala</span>`;
+
+            document.getElementById('recipe-empty-state').classList.add('hidden');
+            document.getElementById('recipe-result-card').classList.remove('hidden');
+        }
+
+        function addSingleMissingToShopping(idx) {
+            const item = currentRecipeAnalysis[idx];
+            if (item) quickAddToShopping(item.nome, item.missingQty, item.missingUnit, 'Frigo');
+        }
+
+        function addAllMissingToShopping() {
+            const missing = currentRecipeAnalysis.filter(a => a.status !== 'ok');
+            missing.forEach(item => {
+                shoppingList.push({
+                    id: 'shop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    name: item.nome, qty: item.missingQty, unit: item.missingUnit, location: 'Frigo', checked: false
+                });
+            });
+            saveData();
+            showToast(`${missing.length} ingredienti aggiunti alla Lista Spesa!`);
+        }
+
+        function deductRecipeFromInventory() {
+            if (!currentGeneratedRecipe || recipeAlreadyDeducted) return;
+            let count = 0;
+            currentRecipeAnalysis.forEach(item => {
+                if (item.invItem && item.usedInInvUnit > 0) {
+                    const idx = inventory.findIndex(i => i.id === item.invItem.id);
+                    if (idx !== -1) {
+                        const rem = parseFloat((inventory[idx].qty - item.usedInInvUnit).toFixed(2));
+                        if (rem <= 0.01) inventory.splice(idx, 1);
+                        else inventory[idx].qty = rem;
+                        count++;
+                    }
+                }
+            });
+            recipeAlreadyDeducted = true;
+            saveData();
+            renderGeneratedRecipe(currentGeneratedRecipe);
+            renderRecipeIngredientSelectors();
+            showToast(`Ingredienti scalati dal frigo (${count} aggiornati)!`);
+        }
+
+        function saveCurrentRecipeOnly() {
+            if (!currentGeneratedRecipe) return;
+            const exists = savedRecipes.find(r => r.titolo === currentGeneratedRecipe.titolo && r.mode === currentGeneratedRecipe.mode);
+            if (!exists) {
+                savedRecipes.unshift({ ...currentGeneratedRecipe, id: 'rec_' + Date.now() });
+                saveData();
+                showToast('Ricetta salvata nel tuo archivio!');
+            } else {
+                showToast('Questa ricetta è già salvata.', 'info');
+            }
+        }
+
+        // ====================================================================
+        // TAB 3: MENU SETTIMANALE (COLAZIONE, PRANZO, CENA)
+        // ====================================================================
+        function openSaveMenuModal() {
+            if (!currentGeneratedRecipe) return;
+            const mealMap = { 'Colazione': 'colazione', 'Pranzo': 'pranzo', 'Cena': 'cena' };
+            document.getElementById('menu-modal-meal').value = mealMap[currentGeneratedRecipe.mealType] || 'pranzo';
+            document.getElementById('save-menu-modal').classList.remove('hidden');
+        }
+
+        function closeSaveMenuModal() { document.getElementById('save-menu-modal').classList.add('hidden'); }
+
+        function confirmSaveToMenu() {
+            if (!currentGeneratedRecipe) return;
+            const day = document.getElementById('menu-modal-day').value;
+            const meal = document.getElementById('menu-modal-meal').value;
+
+            let saved = savedRecipes.find(r => r.titolo === currentGeneratedRecipe.titolo && r.mode === currentGeneratedRecipe.mode);
+            if (!saved) {
+                saved = { ...currentGeneratedRecipe, id: 'rec_' + Date.now() };
+                savedRecipes.unshift(saved);
+            }
+            if (!weeklyMenu[day]) weeklyMenu[day] = {};
+            weeklyMenu[day][meal] = { title: saved.titolo, recipeId: saved.id, isMcs: saved.mode === 'MCS' };
+            saveData(); closeSaveMenuModal();
+            showToast(`Aggiunta a ${day} (${meal})!`);
+        }
+
+        function renderWeeklyMenu() {
+            const grid = document.getElementById('weekly-menu-grid');
+            grid.innerHTML = DAYS_OF_WEEK.map(day => {
+                const d = weeklyMenu[day] || {};
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                        <div class="bg-slate-50 px-3 py-2 border-b border-slate-100 font-extrabold text-xs uppercase tracking-wider text-slate-700 text-center">${day}</div>
+                        <div class="p-2.5 space-y-2.5 flex-1">
+                            ${renderMealSlot(day, 'colazione', '☀️ Colazione', d.colazione)}
+                            ${renderMealSlot(day, 'pranzo', '🍝 Pranzo', d.pranzo)}
+                            ${renderMealSlot(day, 'cena', '🌙 Cena', d.cena)}
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function renderMealSlot(day, mealKey, label, slotData) {
+            const mealTypeMap = { colazione: 'Colazione', pranzo: 'Pranzo', cena: 'Cena' };
+            if (slotData) {
+                const clickAttr = slotData.recipeId ? `onclick="openSavedRecipeInGenerator('${slotData.recipeId}')" class="cursor-pointer hover:text-indigo-700"` : '';
+                const mcsTag = slotData.isMcs ? `<span class="text-[9px] font-extrabold bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">MCS</span>` : '';
+                return `
+                    <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-slate-500">${label}</span>
+                            <div class="flex items-center gap-1">
+                                ${mcsTag}
+                                <button onclick="removeMealSlot('${day}', '${mealKey}')" class="text-slate-400 hover:text-rose-600 text-xs"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                        </div>
+                        <p ${clickAttr} class="text-xs font-bold text-slate-800 leading-snug line-clamp-2">${escapeHtml(slotData.title)}</p>
+                    </div>`;
+            }
+            return `
+                <div class="p-2 rounded-xl border border-dashed border-slate-200 hover:border-emerald-400 transition-all space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold text-slate-400">${label}</span>
+                        <button onclick="generateForMenuSlot('${mealTypeMap[mealKey]}')" class="text-[10px] font-bold text-indigo-600 hover:underline" title="Genera con AI">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> AI
+                        </button>
+                    </div>
+                    <button onclick="openAssignSlotModal('${day}', '${mealKey}')" class="w-full text-left text-xs text-slate-400 hover:text-emerald-600 font-semibold">+ Aggiungi</button>
+                </div>`;
+        }
+
+        function generateForMenuSlot(mealType) {
+            selectedMealType = mealType;
+            switchTab('recipes');
+            showToast(`Generatore pronto per: ${mealType}`, 'info');
+        }
+
+        function openAssignSlotModal(day, meal) {
+            pendingSlotTarget = { day, meal };
+            document.getElementById('assign-slot-title').textContent = `${day} — ${meal.charAt(0).toUpperCase() + meal.slice(1)}`;
+            const sel = document.getElementById('assign-saved-select');
+            sel.innerHTML = `<option value="">-- Seleziona una ricetta salvata --</option>` +
+                savedRecipes.map(r => `<option value="${r.id}">${r.mode === 'MCS' ? '[MCS] ' : ''}${escapeHtml(r.titolo)}</option>`).join('');
+            document.getElementById('assign-free-text').value = '';
+            document.getElementById('assign-slot-modal').classList.remove('hidden');
+        }
+
+        function closeAssignSlotModal() { document.getElementById('assign-slot-modal').classList.add('hidden'); pendingSlotTarget = null; }
+
+        function saveAssignedSlot() {
+            if (!pendingSlotTarget) return;
+            const savedId = document.getElementById('assign-saved-select').value;
+            const freeText = document.getElementById('assign-free-text').value.trim();
+            if (!savedId && !freeText) { showToast('Seleziona una ricetta o scrivi un pasto!', 'warning'); return; }
+
+            const { day, meal } = pendingSlotTarget;
+            if (!weeklyMenu[day]) weeklyMenu[day] = {};
+            if (savedId) {
+                const rec = savedRecipes.find(r => r.id === savedId);
+                weeklyMenu[day][meal] = { title: rec.titolo, recipeId: rec.id, isMcs: rec.mode === 'MCS' };
+            } else {
+                weeklyMenu[day][meal] = { title: freeText, recipeId: null, isMcs: false };
+            }
+            saveData(); closeAssignSlotModal(); renderWeeklyMenu();
+            showToast('Pasto aggiunto al menu!');
+        }
+
+        function removeMealSlot(day, meal) {
+            if (weeklyMenu[day]) { delete weeklyMenu[day][meal]; saveData(); renderWeeklyMenu(); }
+        }
+
+        function confirmClearMenu() {
+            openConfirmModal('Svuota Menu', 'Vuoi cancellare tutti i pasti della settimana?', () => {
+                weeklyMenu = {}; saveData(); renderWeeklyMenu();
+                showToast('Menu settimanale svuotato.', 'info');
+            });
+        }
+
+        // ====================================================================
+        // TAB 4: LISTA DELLA SPESA SMART
+        // ====================================================================
+        function quickAddToShopping(name, qty, unit, location = 'Frigo') {
+            shoppingList.push({
+                id: 'shop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name, qty: parseFloat(qty) || 1, unit: unit || 'pz', location, checked: false
+            });
+            saveData();
+            showToast(`"${name}" aggiunto alla Lista Spesa!`);
+        }
+
+        function addShoppingItem(e) {
+            e.preventDefault();
+            const name = document.getElementById('shop-name').value.trim();
+            const qty = parseFloat(document.getElementById('shop-qty').value);
+            const unit = document.getElementById('shop-unit').value;
+            const location = document.getElementById('shop-loc').value;
+            if (!name || isNaN(qty) || qty <= 0) return;
+
+            shoppingList.push({ id: 'shop_' + Date.now(), name, qty, unit, location, checked: false });
+            document.getElementById('shopping-form').reset();
+            document.getElementById('shop-qty').value = 1;
+            saveData(); renderShoppingList();
+            showToast(`"${name}" aggiunto alla lista!`);
+        }
+
+        function toggleShoppingCheck(id) {
+            const item = shoppingList.find(i => i.id === id);
+            if (item) { item.checked = !item.checked; saveData(); renderShoppingList(); }
+        }
+
+        function deleteShoppingItem(id) {
+            shoppingList = shoppingList.filter(i => i.id !== id);
+            saveData(); renderShoppingList();
+        }
+
+        function renderShoppingList() {
+            const container = document.getElementById('shopping-list');
+            const checkedCount = shoppingList.filter(i => i.checked).length;
+            document.getElementById('shopping-summary').textContent = `${shoppingList.length} articoli (${checkedCount} spuntati)`;
+            document.getElementById('btn-move-purchased').classList.toggle('hidden', checkedCount === 0);
+
+            if (shoppingList.length === 0) {
+                container.innerHTML = `<div class="p-10 text-center text-slate-400"><i class="fa-solid fa-basket-shopping text-3xl mb-2"></i><p class="text-sm font-bold text-slate-600">Lista della spesa vuota</p></div>`;
+                return;
+            }
+
+            container.innerHTML = shoppingList.map(item => `
+                <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70">
+                    <label class="flex items-center gap-3 flex-1 cursor-pointer">
+                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingCheck('${item.id}')" class="w-5 h-5 text-emerald-600 rounded-md cursor-pointer">
+                        <div class="${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}">
+                            <p class="text-sm font-bold">${escapeHtml(item.name)}</p>
+                            <p class="text-xs text-slate-500">${formatQty(item.qty)} ${escapeHtml(item.unit)} · <span class="font-semibold">${item.location}</span></p>
+                        </div>
+                    </label>
+                    <button onclick="deleteShoppingItem('${item.id}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg"><i class="fa-solid fa-trash text-xs"></i></button>
+                </div>`).join('');
+        }
+
+        function movePurchasedToInventory() {
+            const purchased = shoppingList.filter(i => i.checked);
+            if (purchased.length === 0) return;
+            purchased.forEach(p => {
+                const existing = inventory.find(inv => inv.name.toLowerCase().trim() === p.name.toLowerCase().trim() && inv.location === p.location);
+                if (existing) {
+                    const pBase = toBaseUnit(p.qty, p.unit);
+                    const eBase = toBaseUnit(existing.qty, existing.unit);
+                    if (pBase.base === eBase.base) {
+                        existing.qty = parseFloat(fromBaseUnit(pBase.qty + eBase.qty, existing.unit).toFixed(2));
+                        return;
+                    }
+                }
+                inventory.push({
+                    id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    name: p.name, location: p.location, qty: p.qty, unit: p.unit, expiry: ''
+                });
+            });
+            shoppingList = shoppingList.filter(i => !i.checked);
+            saveData(); renderShoppingList();
+            showToast(`${purchased.length} articoli spostati nell'Inventario!`);
+        }
+
+        function copyShoppingForWhatsApp() {
+            const toBuy = shoppingList.filter(i => !i.checked);
+            if (toBuy.length === 0) { showToast('Nessun articolo da comprare da copiare.', 'warning'); return; }
+            const text = `🛒 *Lista della Spesa (FrigoSmart)*\n\n` +
+                toBuy.map(i => `☐ ${i.name} — ${formatQty(i.qty)} ${i.unit} (${i.location})`).join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Lista copiata negli appunti per WhatsApp!');
+        }
+
+        // ====================================================================
+        // TAB 5: RICETTE SALVATE
+        // ====================================================================
+        function renderSavedRecipes() {
+            const mealF = document.getElementById('saved-filter-meal').value;
+            const modeF = document.getElementById('saved-filter-mode').value;
+            const filtered = savedRecipes.filter(r => {
+                if (mealF !== 'all' && r.mealType !== mealF) return false;
+                if (modeF !== 'all' && r.mode !== modeF) return false;
+                return true;
+            });
+
+            const grid = document.getElementById('saved-recipes-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 border border-dashed border-slate-300 text-center text-slate-400">
+                    <i class="fa-solid fa-bookmark text-3xl mb-2"></i>
+                    <p class="text-sm font-bold text-slate-600">Nessuna ricetta salvata</p>
+                </div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(r => `
+                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.mode === 'MCS' ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'}">
+                                    ${r.mode === 'MCS' ? '🤖 MCS' : '🍳 Tradizionale'}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">${escapeHtml(r.mealType || 'Pasto')}</span>
+                            </div>
+                            <button onclick="deleteSavedRecipe('${r.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
+                        </div>
+                        <h4 onclick="openSavedRecipeInGenerator('${r.id}')" class="font-extrabold text-slate-800 text-base cursor-pointer hover:text-indigo-600 leading-snug">${escapeHtml(r.titolo)}</h4>
+                        <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(r.descrizione)}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                        <span class="text-slate-500 font-medium"><i class="fa-regular fa-clock mr-1 text-emerald-600"></i>${r.tempoMinuti} min · ${r.porzioni} porz.</span>
+                        <button onclick="openSavedRecipeInGenerator('${r.id}')" class="font-bold text-indigo-600 hover:underline">Apri & Ricalcola →</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function openSavedRecipeInGenerator(id) {
+            const rec = savedRecipes.find(r => r.id === id);
+            if (!rec) return;
+            currentGeneratedRecipe = rec;
+            recipeAlreadyDeducted = false;
+            switchTab('recipes');
+            renderGeneratedRecipe(rec);
+            showToast('Ricetta caricata con rimanenze aggiornate!', 'info');
+        }
+
+        function deleteSavedRecipe(id) {
+            savedRecipes = savedRecipes.filter(r => r.id !== id);
+            saveData(); renderSavedRecipes();
+            showToast('Ricetta eliminata.', 'info');
+        }
+
+        // ====================================================================
+        // AVVIO APPLICAZIONE
+        // ====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            updateShoppingBadges();
+            switchTab('inventory');
+        });
+    </script>
+</body>
+</html>
