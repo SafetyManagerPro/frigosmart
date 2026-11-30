@@ -1,0 +1,122 @@
+        // ====================================================================
+        // STATO APPLICATIVO & COSTANTI
+        // ====================================================================
+        const STORAGE_KEYS = {
+            INVENTORY: 'frigosmart_v2_inventory',
+            SHOPPING: 'frigosmart_v2_shopping',
+            MENU: 'frigosmart_v2_menu',
+            SAVED_RECIPES: 'frigosmart_v2_saved_recipes',
+            API_KEY: 'frigosmart_gemini_api_key',
+            API_MODEL: 'frigosmart_gemini_model'
+        };
+
+        const DAYS_OF_WEEK = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+
+        let inventory = [];
+        let shoppingList = [];
+        let weeklyMenu = {};
+        let savedRecipes = [];
+
+        let currentTab = 'inventory';
+        let inventoryFilter = 'all';
+        let cookingMode = 'MCS'; // 'Tradizionale' | 'MCS'
+        let selectedMealType = 'Pranzo';
+        let selectedMainIds = new Set();
+        let selectedQuickFilters = new Set();
+
+        let currentGeneratedRecipe = null;
+        let currentRecipeAnalysis = [];
+        let recipeAlreadyDeducted = false;
+        let pendingSlotTarget = null;
+
+        function getRelativeDate(daysOffset) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            return d.toISOString().split('T')[0];
+        }
+
+        function getDefaultInventory() {
+            return [
+                { id: 'inv_1', name: 'Uova fresche', location: 'Frigo', qty: 6, unit: 'pz', expiry: getRelativeDate(2) },
+                { id: 'inv_2', name: 'Zucchine', location: 'Frigo', qty: 3, unit: 'pz', expiry: getRelativeDate(1) },
+                { id: 'inv_3', name: 'Latte fresco', location: 'Frigo', qty: 1, unit: 'L', expiry: getRelativeDate(2) },
+                { id: 'inv_4', name: 'Parmigiano Reggiano', location: 'Frigo', qty: 180, unit: 'g', expiry: getRelativeDate(15) },
+                { id: 'inv_5', name: 'Yogurt greco', location: 'Frigo', qty: 2, unit: 'conf', expiry: getRelativeDate(3) },
+                { id: 'inv_6', name: 'Petto di pollo surgelato', location: 'Freezer', qty: 500, unit: 'g', expiry: getRelativeDate(45) },
+                { id: 'inv_7', name: 'Piselli surgelati', location: 'Freezer', qty: 400, unit: 'g', expiry: getRelativeDate(90) },
+                { id: 'inv_8', name: 'Riso Carnaroli', location: 'Dispensa', qty: 1, unit: 'kg', expiry: getRelativeDate(180) },
+                { id: 'inv_9', name: 'Pasta (Penne)', location: 'Dispensa', qty: 500, unit: 'g', expiry: getRelativeDate(200) },
+                { id: 'inv_10', name: 'Farina 00', location: 'Dispensa', qty: 1, unit: 'kg', expiry: getRelativeDate(150) },
+                { id: 'inv_11', name: 'Olio EVO', location: 'Dispensa', qty: 750, unit: 'ml', expiry: getRelativeDate(240) }
+            ];
+        }
+
+        // ====================================================================
+        // PERSISTENZA & BACKUP JSON
+        // ====================================================================
+        function loadData() {
+            try {
+                const rawInv = localStorage.getItem(STORAGE_KEYS.INVENTORY);
+                inventory = rawInv ? JSON.parse(rawInv) : getDefaultInventory();
+                if (!rawInv) saveData();
+
+                shoppingList = JSON.parse(localStorage.getItem(STORAGE_KEYS.SHOPPING) || '[]');
+                weeklyMenu = JSON.parse(localStorage.getItem(STORAGE_KEYS.MENU) || '{}');
+                savedRecipes = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_RECIPES) || '[]');
+            } catch (err) {
+                inventory = getDefaultInventory();
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(inventory));
+                localStorage.setItem(STORAGE_KEYS.SHOPPING, JSON.stringify(shoppingList));
+                localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(weeklyMenu));
+                localStorage.setItem(STORAGE_KEYS.SAVED_RECIPES, JSON.stringify(savedRecipes));
+                updateShoppingBadges();
+            } catch (err) {
+                showToast('Errore nel salvataggio locale.', 'error');
+            }
+        }
+
+        function exportBackup() {
+            const backup = {
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                inventory, shoppingList, weeklyMenu, savedRecipes
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `frigosmart-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON esportato!');
+        }
+
+        function importBackup(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data.inventory)) throw new Error('Formato non valido');
+                    inventory = data.inventory || [];
+                    shoppingList = data.shoppingList || [];
+                    weeklyMenu = data.weeklyMenu || {};
+                    savedRecipes = data.savedRecipes || [];
+                    saveData();
+                    switchTab(currentTab);
+                    showToast('Backup importato con successo!');
+                } catch (err) {
+                    showToast('File di backup non valido.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ====================================================================
