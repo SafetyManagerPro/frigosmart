@@ -14,6 +14,10 @@ App statica, nessuna build: apri `index.html` oppure usa GitHub Pages.
 Per le ricette AI serve una chiave gratuita di [Google AI Studio](https://aistudio.google.com/apikey),
 da incollare in **API Key** nell'app.
 
+## Installazione sul telefono (PWA)
+Apri l'app in Chrome e scegli **Installa app** / **Aggiungi a schermata Home**.
+Dopo la prima visita funziona anche offline (le ricette AI richiedono comunque la rete).
+
 ## Dati e privacy
 Tutti i dati e la chiave API restano nel `localStorage` del tuo browser. La chiave non
 viene salvata nei backup JSON. Se svuoti i dati del browser, perdi l'inventario: esporta
@@ -22,4 +26,5 @@ un backup ogni tanto.
 ## Struttura
 - `index.html`: markup
 - `css/styles.css`: stili
+- `manifest.webmanifest`, `sw.js`, `icons/`: installazione come app e uso offline
 - `js/`: `core` (stato, backup), `ui`, `inventory`, `recipes`, `gemini`, `menu`, `shopping`, `saved`, `main`
