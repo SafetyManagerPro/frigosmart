@@ -45,7 +45,7 @@
             }
         }
 
-        function showToast(message, type = 'success') {
+        function showToast(message, type = 'success', action = null) {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             const styles = {
@@ -63,12 +63,21 @@
             toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-lg flex items-center gap-3 text-xs sm:text-sm font-semibold animate-slide-up ${styles[type] || styles.success}`;
             toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.success} text-base"></i><span class="flex-1"></span>`;
             toast.querySelector('span').textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
+            const dismiss = () => {
                 toast.style.opacity = '0';
                 toast.style.transition = 'opacity 0.3s ease';
                 setTimeout(() => toast.remove(), 300);
-            }, 3200);
+            };
+            if (action && action.label && typeof action.onClick === 'function') {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = action.label;
+                btn.className = 'ml-1 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-extrabold';
+                btn.onclick = () => { action.onClick(); dismiss(); };
+                toast.appendChild(btn);
+            }
+            container.appendChild(toast);
+            setTimeout(dismiss, action ? 7000 : 3200);
         }
 
         function openConfirmModal(title, message, onConfirm) {

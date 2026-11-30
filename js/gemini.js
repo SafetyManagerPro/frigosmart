@@ -413,13 +413,17 @@ ${mcsRules}
         function deductRecipeFromInventory() {
             if (!currentGeneratedRecipe || recipeAlreadyDeducted) return;
             let count = 0;
+            const finished = [];
             currentRecipeAnalysis.forEach(item => {
                 if (item.invItem && item.usedInInvUnit > 0) {
                     const idx = inventory.findIndex(i => i.id === item.invItem.id);
                     if (idx !== -1) {
                         const rem = parseFloat((inventory[idx].qty - item.usedInInvUnit).toFixed(2));
-                        if (rem <= 0.01) inventory.splice(idx, 1);
-                        else inventory[idx].qty = rem;
+                        if (rem <= 0.01) {
+                            const gone = inventory.splice(idx, 1)[0];
+                            selectedMainIds.delete(gone.id);
+                            if (autoAddFinishedToShopping(gone, gone.qty)) finished.push(gone.name);
+                        } else inventory[idx].qty = rem;
                         count++;
                     }
                 }
@@ -429,6 +433,9 @@ ${mcsRules}
             renderGeneratedRecipe(currentGeneratedRecipe);
             renderRecipeIngredientSelectors();
             showToast(`Ingredienti scalati dal frigo (${count} aggiornati)!`);
+            if (finished.length > 0) {
+                showToast(`Finiti e aggiunti alla Lista Spesa: ${finished.join(', ')}`, 'info');
+            }
         }
 
         function saveCurrentRecipeOnly() {
