@@ -142,7 +142,7 @@
                                 <span class="text-sm font-extrabold text-slate-800 min-w-[64px] text-center">${formatQty(item.qty)} ${escapeHtml(item.unit)}</span>
                                 <button onclick="adjustQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-slate-700 font-bold shadow-sm flex items-center justify-center"><i class="fa-solid fa-plus text-[10px]"></i></button>
                             </div>
-                            <button onclick="quickAddToShopping('${escapeHtml(item.name).replace(/'/g, "\\'")}', ${item.qty}, '${item.unit}', '${item.location}')" class="px-2.5 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors flex items-center gap-1">
+                            <button onclick="addInventoryItemToShopping('${item.id}')" class="px-2.5 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors flex items-center gap-1">
                                 <i class="fa-solid fa-cart-plus"></i> Spesa
                             </button>
                         </div>

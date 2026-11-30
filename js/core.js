@@ -29,10 +29,16 @@
         let recipeAlreadyDeducted = false;
         let pendingSlotTarget = null;
 
+        // Data locale in formato YYYY-MM-DD (toISOString usa l'UTC e sfasa di un giorno)
+        function toLocalDateString(d) {
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        }
+
         function getRelativeDate(daysOffset) {
             const d = new Date();
             d.setDate(d.getDate() + daysOffset);
-            return d.toISOString().split('T')[0];
+            return toLocalDateString(d);
         }
 
         function getDefaultInventory() {
@@ -54,6 +60,20 @@
         // ====================================================================
         // PERSISTENZA & BACKUP JSON
         // ====================================================================
+        // Gli id finiscono in attributi onclick: ammettiamo solo caratteri sicuri
+        function safeId(id) {
+            return String(id == null ? '' : id).replace(/[^A-Za-z0-9_-]/g, '_');
+        }
+
+        function sanitizeIds() {
+            inventory.forEach(i => { i.id = safeId(i.id); });
+            shoppingList.forEach(i => { i.id = safeId(i.id); });
+            savedRecipes.forEach(r => { r.id = safeId(r.id); });
+            Object.values(weeklyMenu).forEach(day => Object.values(day || {}).forEach(slot => {
+                if (slot && slot.recipeId) slot.recipeId = safeId(slot.recipeId);
+            }));
+        }
+
         function loadData() {
             try {
                 const rawInv = localStorage.getItem(STORAGE_KEYS.INVENTORY);
@@ -63,6 +83,7 @@
                 shoppingList = JSON.parse(localStorage.getItem(STORAGE_KEYS.SHOPPING) || '[]');
                 weeklyMenu = JSON.parse(localStorage.getItem(STORAGE_KEYS.MENU) || '{}');
                 savedRecipes = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_RECIPES) || '[]');
+                sanitizeIds();
             } catch (err) {
                 inventory = getDefaultInventory();
             }
@@ -90,7 +111,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `frigosmart-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.download = `frigosmart-backup-${toLocalDateString(new Date())}.json`;
             a.click();
             URL.revokeObjectURL(url);
             showToast('Backup JSON esportato!');
@@ -108,6 +129,7 @@
                     shoppingList = data.shoppingList || [];
                     weeklyMenu = data.weeklyMenu || {};
                     savedRecipes = data.savedRecipes || [];
+                    sanitizeIds();
                     saveData();
                     switchTab(currentTab);
                     showToast('Backup importato con successo!');

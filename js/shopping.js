@@ -1,5 +1,10 @@
         // TAB 4: LISTA DELLA SPESA SMART
         // ====================================================================
+        function addInventoryItemToShopping(id) {
+            const item = inventory.find(i => i.id === id);
+            if (item) quickAddToShopping(item.name, item.qty, item.unit, item.location);
+        }
+
         function quickAddToShopping(name, qty, unit, location = 'Frigo') {
             shoppingList.push({
                 id: 'shop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
