@@ -43,17 +43,17 @@
 
         function getDefaultInventory() {
             return [
-                { id: 'inv_1', name: 'Uova fresche', location: 'Frigo', qty: 6, unit: 'pz', expiry: getRelativeDate(2) },
-                { id: 'inv_2', name: 'Zucchine', location: 'Frigo', qty: 3, unit: 'pz', expiry: getRelativeDate(1) },
-                { id: 'inv_3', name: 'Latte fresco', location: 'Frigo', qty: 1, unit: 'L', expiry: getRelativeDate(2) },
-                { id: 'inv_4', name: 'Parmigiano Reggiano', location: 'Frigo', qty: 180, unit: 'g', expiry: getRelativeDate(15) },
-                { id: 'inv_5', name: 'Yogurt greco', location: 'Frigo', qty: 2, unit: 'conf', expiry: getRelativeDate(3) },
-                { id: 'inv_6', name: 'Petto di pollo surgelato', location: 'Freezer', qty: 500, unit: 'g', expiry: getRelativeDate(45) },
-                { id: 'inv_7', name: 'Piselli surgelati', location: 'Freezer', qty: 400, unit: 'g', expiry: getRelativeDate(90) },
-                { id: 'inv_8', name: 'Riso Carnaroli', location: 'Dispensa', qty: 1, unit: 'kg', expiry: getRelativeDate(180) },
-                { id: 'inv_9', name: 'Pasta (Penne)', location: 'Dispensa', qty: 500, unit: 'g', expiry: getRelativeDate(200) },
-                { id: 'inv_10', name: 'Farina 00', location: 'Dispensa', qty: 1, unit: 'kg', expiry: getRelativeDate(150) },
-                { id: 'inv_11', name: 'Olio EVO', location: 'Dispensa', qty: 750, unit: 'ml', expiry: getRelativeDate(240) }
+                { id: 'inv_1', name: 'Uova fresche', location: 'Frigo', qty: 6, unit: 'pz', expiry: getRelativeDate(2), category: 'uova' },
+                { id: 'inv_2', name: 'Zucchine', location: 'Frigo', qty: 3, unit: 'pz', expiry: getRelativeDate(1), category: 'ortaggi' },
+                { id: 'inv_3', name: 'Latte fresco', location: 'Frigo', qty: 1, unit: 'L', expiry: getRelativeDate(2), category: 'formaggi' },
+                { id: 'inv_4', name: 'Parmigiano Reggiano', location: 'Frigo', qty: 180, unit: 'g', expiry: getRelativeDate(15), category: 'formaggi' },
+                { id: 'inv_5', name: 'Yogurt greco', location: 'Frigo', qty: 2, unit: 'conf', expiry: getRelativeDate(3), category: 'formaggi' },
+                { id: 'inv_6', name: 'Petto di pollo surgelato', location: 'Freezer', qty: 500, unit: 'g', expiry: getRelativeDate(45), category: 'carne' },
+                { id: 'inv_7', name: 'Piselli surgelati', location: 'Freezer', qty: 400, unit: 'g', expiry: getRelativeDate(90), category: 'surgelati' },
+                { id: 'inv_8', name: 'Riso Carnaroli', location: 'Dispensa', qty: 1, unit: 'kg', expiry: getRelativeDate(180), category: 'pasta' },
+                { id: 'inv_9', name: 'Pasta (Penne)', location: 'Dispensa', qty: 500, unit: 'g', expiry: getRelativeDate(200), category: 'pasta' },
+                { id: 'inv_10', name: 'Farina 00', location: 'Dispensa', qty: 1, unit: 'kg', expiry: getRelativeDate(150), category: 'pasta' },
+                { id: 'inv_11', name: 'Olio EVO', location: 'Dispensa', qty: 750, unit: 'ml', expiry: getRelativeDate(240), category: 'condimenti' }
             ];
         }
 

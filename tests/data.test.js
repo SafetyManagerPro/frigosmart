@@ -91,3 +91,55 @@ test('lookupBarcode: riprova su risposta HTML, poi errore "service"; 404 = non t
   const r = await vm.runInContext('lookupBarcode("8001234567893")', c);
   assert.strictEqual(r.found, false);
 });
+
+test('detectCategory: auto-detect da nome prodotto (italiano)', () => {
+  const c = load(['js/core.js', 'js/normalize.js']);
+  const detect = name => vm.runInContext(`detectCategory(${JSON.stringify(name)})`, c);
+  assert.strictEqual(detect('Spaghetti Barilla'), 'pasta');
+  assert.strictEqual(detect('Riso Carnaroli'), 'pasta');
+  assert.strictEqual(detect('Petto di pollo'), 'carne');
+  assert.strictEqual(detect('Salmone fresco'), 'pesce');
+  assert.strictEqual(detect('Prosciutto crudo'), 'salumi');
+  assert.strictEqual(detect('Mozzarella di bufala'), 'formaggi');
+  assert.strictEqual(detect('Latte fresco'), 'formaggi');
+  assert.strictEqual(detect('Uova fresche'), 'uova');
+  assert.strictEqual(detect('Zucchine bio'), 'ortaggi');
+  assert.strictEqual(detect('Pomodori pelati'), 'conserve');
+  assert.strictEqual(detect('Mele Golden'), 'frutta');
+  assert.strictEqual(detect('Passata di pomodoro'), 'conserve');
+  assert.strictEqual(detect('Bastoncini di pesce surgelati'), 'pesce');
+  assert.strictEqual(detect('Acqua naturale'), 'bevande');
+  assert.strictEqual(detect('Birra artigianale'), 'bevande');
+  assert.strictEqual(detect('Olio extravergine'), 'condimenti');
+  assert.strictEqual(detect('Sale fino'), 'condimenti');
+  assert.strictEqual(detect('Biscotti al cioccolato'), 'dolci');
+  assert.strictEqual(detect('Nutella'), 'dolci');
+  assert.strictEqual(detect('Pane integrale'), 'panetteria');
+  assert.strictEqual(detect('Focaccia'), 'panetteria');
+  assert.strictEqual(detect('Prodotto misterioso'), 'altro');
+});
+
+test('detectCategory: auto-detect da tag OFF (con priorità su keywords)', () => {
+  const c = load(['js/core.js', 'js/normalize.js']);
+  // I tag OFF devono avere priorità
+  const r = vm.runInContext(`detectCategory("Pasta al tonno", ["en:fishes", "en:pastas"])`, c);
+  assert.strictEqual(r, 'pesce');
+  // Tag OFF singolo
+  const r2 = vm.runInContext(`detectCategory("Prodotto generico", ["en:cheeses"])`, c);
+  assert.strictEqual(r2, 'formaggi');
+  // Tag vuoto: fallback su keywords
+  const r3 = vm.runInContext(`detectCategory("Penne rigate", [])`, c);
+  assert.strictEqual(r3, 'pasta');
+});
+
+test('normalizeInventoryItem: auto-detect categoria e campo category', () => {
+  const c = load(['js/core.js', 'js/normalize.js']);
+  const r = vm.runInContext(`normalizeInventoryItem({name:"Parmigiano",qty:200,unit:"g",location:"Frigo"})`, c);
+  assert.strictEqual(r.category, 'formaggi');
+  // Categoria esplicita: mantienila
+  const r2 = vm.runInContext(`normalizeInventoryItem({name:"Parmigiano",qty:200,unit:"g",location:"Frigo",category:"carne"})`, c);
+  assert.strictEqual(r2.category, 'carne');
+  // Categoria con offTags
+  const r3 = vm.runInContext(`normalizeInventoryItem({name:"Prodotto",qty:1,unit:"pz",location:"Frigo",_offTags:["en:beverages"]})`, c);
+  assert.strictEqual(r3.category, 'bevande');
+});

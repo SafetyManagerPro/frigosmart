@@ -2,13 +2,14 @@
         // ====================================================================
         function addInventoryItemToShopping(id) {
             const item = inventory.find(i => i.id === id);
-            if (item) quickAddToShopping(item.name, item.qty, item.unit, item.location);
+            if (item) quickAddToShopping(item.name, item.qty, item.unit, item.location, item.category);
         }
 
-        function quickAddToShopping(name, qty, unit, location = 'Frigo') {
+        function quickAddToShopping(name, qty, unit, location = 'Frigo', category = '') {
             shoppingList.push({
                 id: 'shop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                name, qty: parseFloat(qty) || 1, unit: unit || 'pz', location, checked: false
+                name, qty: parseFloat(qty) || 1, unit: unit || 'pz', location, checked: false,
+                category: category || detectCategory(name)
             });
             saveData();
             showToast(`"${name}" aggiunto alla Lista Spesa!`);
@@ -23,7 +24,7 @@
             if (!name || isNaN(qty) || qty <= 0) return;
             if (pendingShopBarcode) { rememberBarcode(pendingShopBarcode, { name, qty, unit }); pendingShopBarcode = ''; }
 
-            shoppingList.push({ id: 'shop_' + Date.now(), name, qty, unit, location, checked: false });
+            shoppingList.push({ id: 'shop_' + Date.now(), name, qty, unit, location, checked: false, category: detectCategory(name) });
             document.getElementById('shopping-form').reset();
             document.getElementById('shop-qty').value = 1;
             saveData(); renderShoppingList();
@@ -39,7 +40,7 @@
                 id: 'shop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 name, qty: parseFloat(item.buyQty) || parseFloat(lastQty) || 1,
                 unit: item.unit || 'pz', location: item.location || 'Frigo',
-                checked: false, auto: true
+                checked: false, auto: true, category: item.category || detectCategory(name)
             });
             saveData();
             if (currentTab === 'shopping') renderShoppingList();
@@ -62,7 +63,8 @@
             }
             inventory.push({
                 id: 'inv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                name: p.name, location: p.location, qty: p.qty, unit: p.unit, expiry: p.expiry || '', buyQty: p.qty
+                name: p.name, location: p.location, qty: p.qty, unit: p.unit, expiry: p.expiry || '', buyQty: p.qty,
+                category: p.category || detectCategory(p.name)
             });
         }
 
@@ -137,22 +139,39 @@
                 return;
             }
 
-            container.innerHTML = shoppingList.map(item => `
-                <div class="p-3.5 flex items-center justify-between gap-2 hover:bg-slate-50/70">
-                    <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
-                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingCheck('${item.id}')" class="w-5 h-5 text-emerald-600 rounded-md cursor-pointer flex-shrink-0">
-                        <div class="min-w-0 ${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}">
-                            <p class="text-sm font-bold truncate">${escapeHtml(item.name)}${item.auto ? ' <span class="ml-1 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[10px] font-bold align-middle">Finito</span>' : ''}</p>
-                            <p class="text-xs text-slate-500 font-semibold">${escapeHtml(item.location)}</p>
+            // Raggruppa per categoria
+            const groups = {};
+            shoppingList.forEach(item => {
+                const cat = item.category || 'altro';
+                if (!groups[cat]) groups[cat] = [];
+                groups[cat].push(item);
+            });
+
+            // Ordina i gruppi come in FOOD_CATEGORIES
+            const orderedCats = FOOD_CATEGORIES.map(c => c.id).filter(id => groups[id]);
+            let html = '';
+            orderedCats.forEach(catId => {
+                const meta = getCategoryMeta(catId);
+                const items = groups[catId];
+                html += `<div class="px-3.5 pt-3 pb-1"><p class="text-xs font-bold ${meta.headerText} uppercase tracking-wide"><i class="fa-solid ${meta.icon} mr-1"></i>${meta.label}</p></div>`;
+                html += items.map(item => `
+                    <div class="p-3.5 flex items-center justify-between gap-2 hover:bg-slate-50/70">
+                        <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                            <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingCheck('${item.id}')" class="w-5 h-5 text-emerald-600 rounded-md cursor-pointer flex-shrink-0">
+                            <div class="min-w-0 ${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}">
+                                <p class="text-sm font-bold truncate">${escapeHtml(item.name)}${item.auto ? ' <span class="ml-1 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[10px] font-bold align-middle">Finito</span>' : ''}</p>
+                                <p class="text-xs text-slate-500 font-semibold">${escapeHtml(item.location)}</p>
+                            </div>
+                        </label>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <button onclick="adjustShoppingQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm" title="Diminuisci">−</button>
+                            <span class="min-w-[4.5rem] text-center text-xs font-bold text-slate-700">${formatQty(item.qty)} ${escapeHtml(item.unit)}</span>
+                            <button onclick="adjustShoppingQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm" title="Aumenta">+</button>
                         </div>
-                    </label>
-                    <div class="flex items-center gap-1 flex-shrink-0">
-                        <button onclick="adjustShoppingQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm" title="Diminuisci">−</button>
-                        <span class="min-w-[4.5rem] text-center text-xs font-bold text-slate-700">${formatQty(item.qty)} ${escapeHtml(item.unit)}</span>
-                        <button onclick="adjustShoppingQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm" title="Aumenta">+</button>
-                    </div>
-                    <button onclick="deleteShoppingItem('${item.id}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg flex-shrink-0"><i class="fa-solid fa-trash text-xs"></i></button>
-                </div>`).join('');
+                        <button onclick="deleteShoppingItem('${item.id}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg flex-shrink-0"><i class="fa-solid fa-trash text-xs"></i></button>
+                    </div>`).join('');
+            });
+            container.innerHTML = html;
         }
 
         function movePurchasedToInventory() {
@@ -167,8 +186,15 @@
         function copyShoppingForWhatsApp() {
             const toBuy = shoppingList.filter(i => !i.checked);
             if (toBuy.length === 0) { showToast('Nessun articolo da comprare da copiare.', 'warning'); return; }
+            // Raggruppa per categoria anche nel testo WhatsApp
+            const shopGroups = {};
+            toBuy.forEach(i => { const c = i.category || 'altro'; if (!shopGroups[c]) shopGroups[c] = []; shopGroups[c].push(i); });
+            const ordCats = FOOD_CATEGORIES.map(c => c.id).filter(id => shopGroups[id]);
             const text = `🛒 *Lista della Spesa (FrigoSmart)*\n\n` +
-                toBuy.map(i => `☐ ${i.name} — ${formatQty(i.qty)} ${i.unit} (${i.location})`).join('\n');
+                ordCats.map(catId => {
+                    const meta = getCategoryMeta(catId);
+                    return `*${meta.label}*\n` + shopGroups[catId].map(i => `☐ ${i.name} — ${formatQty(i.qty)} ${i.unit}`).join('\n');
+                }).join('\n\n');
             const ta = document.createElement('textarea');
             ta.value = text;
             document.body.appendChild(ta);
