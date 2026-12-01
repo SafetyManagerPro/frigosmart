@@ -242,9 +242,8 @@ ${mcsRules}
                 const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
                 if (!text) throw new Error('Risposta vuota.');
 
-                const recipe = JSON.parse(text);
-                recipe.mode = cookingMode;
-                recipe.mealType = selectedMealType;
+                const recipe = normalizeRecipe({ ...JSON.parse(text), mode: cookingMode, mealType: selectedMealType });
+                if (!recipe) throw new Error('La risposta dell\'AI non contiene una ricetta valida. Riprova.');
 
                 currentGeneratedRecipe = recipe;
                 recipeAlreadyDeducted = false;
@@ -338,7 +337,7 @@ ${mcsRules}
                                     <i class="fa-solid fa-circle-check text-emerald-600"></i>
                                     ${escapeHtml(item.nome)} <span class="font-normal text-slate-600">(${formatQty(item.quantita)} ${escapeHtml(item.unita)})</span>
                                 </p>
-                                <p class="text-xs font-medium text-emerald-700 mt-0.5 ml-6">${item.message}</p>
+                                <p class="text-xs font-medium text-emerald-700 mt-0.5 ml-6">${escapeHtml(item.message)}</p>
                             </div>
                         </div>`;
                 }
@@ -353,7 +352,7 @@ ${mcsRules}
                                 <i class="fa-solid ${iconCls}"></i>
                                 ${escapeHtml(item.nome)} <span class="font-normal text-slate-600">(${formatQty(item.quantita)} ${escapeHtml(item.unita)})</span>
                             </p>
-                            <p class="text-xs font-semibold ${txtCls} mt-0.5 ml-6">${item.message}</p>
+                            <p class="text-xs font-semibold ${txtCls} mt-0.5 ml-6">${escapeHtml(item.message)}</p>
                         </div>
                         <button onclick="addSingleMissingToShopping(${idx})" class="self-start sm:self-center px-2.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold flex items-center gap-1 flex-shrink-0">
                             <i class="fa-solid fa-cart-plus text-emerald-600"></i> + Spesa

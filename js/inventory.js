@@ -93,6 +93,18 @@
             filtered.sort((a, b) => (getDaysUntilExpiry(a.expiry) ?? 9999) - (getDaysUntilExpiry(b.expiry) ?? 9999));
 
             const grid = document.getElementById('inventory-grid');
+            if (inventory.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 border border-dashed border-emerald-300 text-center">
+                    <i class="fa-solid fa-seedling text-3xl text-emerald-500 mb-2"></i>
+                    <p class="text-base font-extrabold text-slate-800">Il tuo frigo è vuoto</p>
+                    <p class="text-sm text-slate-500 mt-1 mb-4">Aggiungi il primo alimento a mano o scansionando il codice a barre.</p>
+                    <div class="flex flex-wrap justify-center gap-2">
+                        <button onclick="openItemModal()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm"><i class="fa-solid fa-plus mr-1.5"></i>Aggiungi alimento</button>
+                        <button onclick="loadSampleInventory()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">Carica alimenti di esempio</button>
+                    </div>
+                </div>`;
+                return;
+            }
             if (filtered.length === 0) {
                 grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 border border-dashed border-slate-300 text-center text-slate-400">
                     <i class="fa-solid fa-box-open text-3xl mb-2"></i>
@@ -151,12 +163,16 @@
             }).join('');
         }
 
+        function qtyStep(unit) {
+            if (unit === 'g' || unit === 'ml') return 50;
+            if (unit === 'kg' || unit === 'L') return 0.25;
+            return 1;
+        }
+
         function adjustQty(id, dir) {
             const item = inventory.find(i => i.id === id);
             if (!item) return;
-            let step = 1;
-            if (item.unit === 'g' || item.unit === 'ml') step = 50;
-            else if (item.unit === 'kg' || item.unit === 'L') step = 0.25;
+            const step = qtyStep(item.unit);
 
             const newQty = parseFloat((item.qty + dir * step).toFixed(2));
             if (newQty <= 0) {

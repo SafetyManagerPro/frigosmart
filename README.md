@@ -46,3 +46,13 @@ per farli combaciare con l'inventario. I parametri delle ricette MCS sono indica
 - Dati prodotto: [Open Food Facts](https://world.openfoodfacts.org), database aperto con licenza [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) (attribuzione e condivisione alle stesse condizioni). Il numero del codice viene inviato al loro servizio.
 - I nomi che correggi vengono ricordati nel browser (e inclusi nel backup JSON) e usati alla scansione successiva.
 - La fotocamera richiede HTTPS (GitHub Pages va bene).
+
+## Test locali
+
+Nessuna CI: i test si lanciano a mano, senza installare nulla (serve solo Node 18+):
+
+```
+node --test tests/*.test.js
+```
+
+Coprono normalizzazione dei dati, import backup atomico, codici interni del negozio e ritentativo su Open Food Facts.
