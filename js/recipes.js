@@ -58,8 +58,27 @@
                 return;
             }
 
-            const sorted = [...inventory].sort((a, b) => (getDaysUntilExpiry(a.expiry) ?? 9999) - (getDaysUntilExpiry(b.expiry) ?? 9999));
-            container.innerHTML = sorted.map(item => {
+            const searchInput = document.getElementById('ingredient-search');
+            const search = (searchInput ? searchInput.value : '').toLowerCase().trim();
+
+            // Sort: selected first, then alphabetical
+            const sorted = [...inventory].sort((a, b) => {
+                const aSelected = selectedMainIds.has(a.id) ? 0 : 1;
+                const bSelected = selectedMainIds.has(b.id) ? 0 : 1;
+                if (aSelected !== bSelected) return aSelected - bSelected;
+                return a.name.localeCompare(b.name, 'it');
+            });
+
+            // Filter by search
+            const filtered = search ? sorted.filter(item => item.name.toLowerCase().includes(search)) : sorted;
+
+            if (filtered.length === 0 && search) {
+                container.innerHTML = `<p class="text-xs text-slate-400 p-2">Nessun alimento corrisponde a "${escapeHtml(search)}"</p>`;
+                renderLibraryMatches();
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
                 const isSelected = selectedMainIds.has(item.id);
                 const days = getDaysUntilExpiry(item.expiry);
                 const expDot = (days !== null && days <= 3) ? `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block" title="In scadenza"></span>` : '';
@@ -76,8 +95,43 @@
 
         function toggleMainIngredient(id) {
             if (selectedMainIds.has(id)) selectedMainIds.delete(id);
-            else selectedMainIds.add(id);
             renderRecipeIngredientSelectors();
+        }
+
+        // Resize handle for ingredient list (touch + mouse)
+        function initIngredientsResize() {
+            const handle = document.getElementById('ingredients-resize-handle');
+            const panel = document.getElementById('recipe-main-ingredients');
+            if (!handle || !panel) return;
+
+            let startY = 0, startH = 0, dragging = false;
+
+            function onStart(y) {
+                startY = y;
+                startH = panel.offsetHeight;
+                dragging = true;
+                document.body.style.userSelect = 'none';
+                document.body.style.cursor = 'ns-resize';
+            }
+            function onMove(y) {
+                if (!dragging) return;
+                const newH = Math.max(80, Math.min(window.innerHeight * 0.7, startH + (y - startY)));
+                panel.style.height = newH + 'px';
+            }
+            function onEnd() {
+                if (!dragging) return;
+                dragging = false;
+                document.body.style.userSelect = '';
+                document.body.style.cursor = '';
+            }
+
+            handle.addEventListener('mousedown', e => { e.preventDefault(); onStart(e.clientY); });
+            document.addEventListener('mousemove', e => onMove(e.clientY));
+            document.addEventListener('mouseup', onEnd);
+
+            handle.addEventListener('touchstart', e => { e.preventDefault(); onStart(e.touches[0].clientY); }, { passive: false });
+            document.addEventListener('touchmove', e => { if (dragging) onMove(e.touches[0].clientY); }, { passive: true });
+            document.addEventListener('touchend', onEnd);
         }
 
         // ====================================================================
