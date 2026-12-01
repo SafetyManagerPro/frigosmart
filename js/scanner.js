@@ -268,6 +268,12 @@
                         const unitSel = document.getElementById('item-unit');
                         if ([...unitSel.options].some(o => o.value === r.unit)) unitSel.value = r.unit;
                     }
+                    // Auto-detect categoria da nome + tag OFF
+                    const catSelect = document.getElementById('item-category');
+                    if (catSelect) {
+                        const detectedCat = detectCategory(r.name, r.offTags);
+                        populateCategorySelect(catSelect, detectedCat);
+                    }
                 }
                 document.getElementById('item-name').focus();
             });

@@ -37,9 +37,39 @@
         // ====================================================================
         // TAB 1: INVENTARIO (FRIGO, FREEZER, DISPENSA)
         // ====================================================================
+        let categoryFilter = 'all';
+
         function setInventoryFilter(filter) {
             inventoryFilter = filter;
             renderInventory();
+        }
+
+        function setCategoryFilter(cat) {
+            categoryFilter = cat;
+            renderInventory();
+        }
+
+        function populateCategorySelect(selectEl, selectedCat) {
+            selectEl.innerHTML = FOOD_CATEGORIES.map(c =>
+                `<option value="${c.id}"${c.id === selectedCat ? ' selected' : ''}>${c.label}</option>`
+            ).join('');
+        }
+
+        function renderCategoryFilters() {
+            const container = document.getElementById('category-filters');
+            if (!container) return;
+            const cats = new Set(inventory.map(i => i.category || 'altro'));
+            let html = `<button onclick="setCategoryFilter('all')" class="cat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                categoryFilter === 'all' ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+            }">Tutte</button>`;
+            FOOD_CATEGORIES.forEach(c => {
+                if (!cats.has(c.id)) return;
+                const active = categoryFilter === c.id;
+                html += `<button onclick="setCategoryFilter('${c.id}')" class="cat-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                    active ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                }"><i class="fa-solid ${c.icon} mr-0.5"></i>${c.label}</button>`;
+            });
+            container.innerHTML = html;
         }
 
         function launchSvuotaFrigo() {
@@ -73,9 +103,12 @@
                 }
             });
 
+            renderCategoryFilters();
+
             const search = (document.getElementById('inventory-search').value || '').toLowerCase().trim();
             let filtered = inventory.filter(item => {
                 if (!item.name.toLowerCase().includes(search)) return false;
+                if (categoryFilter !== 'all' && (item.category || 'altro') !== categoryFilter) return false;
                 if (inventoryFilter === 'Frigo' || inventoryFilter === 'Freezer' || inventoryFilter === 'Dispensa') {
                     return item.location === inventoryFilter;
                 }
@@ -129,6 +162,7 @@
                     Dispensa: 'bg-amber-50 text-amber-800 border-amber-200/70'
                 };
                 const locIcons = { Frigo: 'fa-temperature-low', Freezer: 'fa-icicles', Dispensa: 'fa-jar' };
+                const catMeta = getCategoryMeta(item.category);
 
                 return `
                     <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3.5">
@@ -143,6 +177,9 @@
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${locStyles[item.location] || locStyles.Frigo}">
                                     <i class="fa-solid ${locIcons[item.location] || 'fa-box'} mr-1"></i>${item.location}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${catMeta.badgeBg} ${catMeta.badgeText}">
+                                    <i class="fa-solid ${catMeta.icon} mr-0.5"></i>${catMeta.label}
                                 </span>
                                 ${expBadge}
                             </div>
@@ -187,9 +224,10 @@
             renderInventory();
         }
 
-        function openItemModal(editId = null) {
+        function openItemModal(editId = null, prefill = null) {
             document.getElementById('item-form').reset();
             pendingItemBarcode = '';
+            const catSelect = document.getElementById('item-category');
             if (editId) {
                 const item = inventory.find(i => i.id === editId);
                 if (!item) return;
@@ -200,9 +238,13 @@
                 document.getElementById('item-qty').value = item.qty;
                 document.getElementById('item-unit').value = item.unit;
                 document.getElementById('item-expiry').value = item.expiry || '';
+                populateCategorySelect(catSelect, item.category || 'altro');
             } else {
                 document.getElementById('item-modal-title').textContent = 'Aggiungi Alimento';
                 document.getElementById('item-id').value = '';
+                // Auto-detect dalla precompilazione (es. barcode scan)
+                const detectedCat = prefill ? detectCategory(prefill.name || '', prefill.offTags) : 'altro';
+                populateCategorySelect(catSelect, detectedCat);
             }
             document.getElementById('item-modal').classList.remove('hidden');
         }
@@ -217,6 +259,7 @@
             const qty = parseFloat(document.getElementById('item-qty').value);
             const unit = document.getElementById('item-unit').value;
             const expiry = document.getElementById('item-expiry').value;
+            const category = document.getElementById('item-category').value;
             if (!name || isNaN(qty) || qty <= 0) return;
             if (pendingItemBarcode) { rememberBarcode(pendingItemBarcode, { name, qty, unit }); pendingItemBarcode = ''; }
 
@@ -224,11 +267,11 @@
                 const idx = inventory.findIndex(i => i.id === id);
                 if (idx !== -1) {
                     const buyQty = Math.max(inventory[idx].buyQty || 0, qty);
-                    inventory[idx] = { id, name, location, qty, unit, expiry, buyQty };
+                    inventory[idx] = { id, name, location, qty, unit, expiry, buyQty, category };
                 }
                 showToast(`"${name}" aggiornato!`);
             } else {
-                inventory.push({ id: 'inv_' + Date.now(), name, location, qty, unit, expiry, buyQty: qty });
+                inventory.push({ id: 'inv_' + Date.now(), name, location, qty, unit, expiry, buyQty: qty, category });
                 showToast(`"${name}" aggiunto in ${location}!`);
             }
             saveData(); closeItemModal(); renderInventory();
