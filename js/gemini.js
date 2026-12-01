@@ -145,6 +145,7 @@
             const autoPick = document.getElementById('auto-pick-toggle').checked;
             const servings = parseInt(document.getElementById('recipe-servings').value, 10);
             const filters = Array.from(selectedQuickFilters).join(', ') || 'Nessuno';
+            const customPrompt = (document.getElementById('recipe-custom-prompt')?.value || '').trim();
             const mainItems = inventory.filter(i => selectedMainIds.has(i.id));
 
             const invSummary = inventory.map(i => {
@@ -177,7 +178,8 @@ OPZIONI:
 - Filtri richiesti: ${filters}
 - Auto-aggiunta altri ingredienti: ${autoPick ? 'SI (usa ingredienti disponibili dando priorità a quelli IN SCADENZA, aggiungi solo 1-2 ingredienti extra se davvero necessari).' : 'NO (usa principalmente quelli scelti + basi essenziali).'}
 ${mcsRules}
-- Per ogni ingrediente presente nell'inventario riporta esattamente il suo "inventoryId" (es. "inv_1") e usa unità compatibili (g, kg, ml, L, pz, conf). Se non è in inventario, lascia "inventoryId": "".`;
+- Per ogni ingrediente presente nell'inventario riporta esattamente il suo "inventoryId" (es. "inv_1") e usa unità compatibili (g, kg, ml, L, pz, conf). Se non è in inventario, lascia "inventoryId": "".
+${customPrompt ? `\nRICHIESTA SPECIALE DELL'UTENTE:\n${customPrompt}` : ''}`;
 
             const payload = {
                 contents: [{ parts: [{ text: prompt }] }],

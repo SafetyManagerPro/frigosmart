@@ -204,7 +204,14 @@
                             <span>Ingrediente Principale <span class="text-rose-500">*</span></span>
                             <span id="selected-main-count" class="text-emerald-600 font-bold">0 selezionati</span>
                         </label>
-                        <div id="recipe-main-ingredients" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto p-2.5 bg-slate-50 rounded-xl border border-slate-200/80"></div>
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                            <input type="text" id="ingredient-search" placeholder="Cerca alimento…" oninput="renderRecipeIngredientSelectors()" class="w-full pl-8 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 placeholder:text-slate-400">
+                        </div>
+                        <div id="recipe-ingredients-wrapper" class="rounded-xl border border-slate-200/80 bg-slate-50 overflow-hidden">
+                            <div id="recipe-main-ingredients" class="flex flex-wrap gap-1.5 p-2.5 overflow-y-auto" style="height: 176px;"></div>
+                            <div id="ingredients-resize-handle" class="resize-handle bg-slate-100 border-t border-slate-200/80"></div>
+                        </div>
                     </div>
 
                     <!-- Toggle Auto-Aggiunta -->
@@ -242,6 +249,15 @@
                                 <button type="button" onclick="toggleQuickFilter('Leggero/Fit')" data-qf="Leggero/Fit" class="qf-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-600 hover:border-indigo-400 transition-all">💪 Leggero/Fit</button>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- Richiesta personalizzata -->
+                    <div class="space-y-1.5">
+                        <label for="recipe-custom-prompt" class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-comment-dots text-indigo-500"></i>
+                            <span>Richiesta personalizzata (opzionale)</span>
+                        </label>
+                        <textarea id="recipe-custom-prompt" rows="2" placeholder="Es: &quot;Vorrei un piatto al forno&quot;, &quot;Niente aglio&quot;, &quot;Adatto ai bambini&quot;, &quot;Stile giapponese&quot;…" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 placeholder:text-slate-400 resize-y min-h-[52px]"></textarea>
                     </div>
 
                     <!-- Pulsante Genera -->

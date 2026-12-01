@@ -17,3 +17,36 @@
         }
         .animate-slide-up { animation: slideInUp 0.25s ease-out forwards; }
         .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+
+        /* Resizable ingredient selector */
+        .resizable-y {
+            resize: vertical;
+            overflow-y: auto;
+            min-height: 100px;
+            max-height: 70vh;
+        }
+        .resizable-y::-webkit-resizer {
+            display: none;
+        }
+        .resize-handle {
+            height: 14px;
+            cursor: ns-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        .resize-handle::after {
+            content: '';
+            width: 32px;
+            height: 4px;
+            border-radius: 2px;
+            background: #cbd5e1;
+            transition: background 0.15s;
+        }
+        .resize-handle:hover::after,
+        .resize-handle:active::after {
+            background: #64748b;
+        }

@@ -5,6 +5,7 @@
             loadBarcodeCache();
             updateShoppingBadges();
             updateApiKeyStatusBadge();
+            initIngredientsResize();
             switchTab('inventory');
         });
 
