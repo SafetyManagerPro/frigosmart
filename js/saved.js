@@ -34,7 +34,7 @@
                         <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(r.descrizione)}</p>
                     </div>
                     <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
-                        <span class="text-slate-500 font-medium"><i class="fa-regular fa-clock mr-1 text-emerald-600"></i>${r.tempoMinuti} min · ${r.porzioni} porz.</span>
+                        <span class="text-slate-500 font-medium"><i class="fa-regular fa-clock mr-1 text-emerald-600"></i>${Number(r.tempoMinuti) || 0} min · ${Number(r.porzioni) || 0} porz.</span>
                         <button onclick="openSavedRecipeInGenerator('${r.id}')" class="font-bold text-indigo-600 hover:underline">Apri & Ricalcola →</button>
                     </div>
                 </div>`).join('');

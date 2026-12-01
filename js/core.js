@@ -81,16 +81,26 @@
         function loadData() {
             try {
                 const rawInv = localStorage.getItem(STORAGE_KEYS.INVENTORY);
-                inventory = rawInv ? JSON.parse(rawInv) : getDefaultInventory();
-                if (!rawInv) saveData();
-
-                shoppingList = JSON.parse(localStorage.getItem(STORAGE_KEYS.SHOPPING) || '[]');
-                weeklyMenu = JSON.parse(localStorage.getItem(STORAGE_KEYS.MENU) || '{}');
-                savedRecipes = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_RECIPES) || '[]');
-                sanitizeIds();
+                const st = normalizeState({
+                    inventory: rawInv ? JSON.parse(rawInv) : [],
+                    shoppingList: JSON.parse(localStorage.getItem(STORAGE_KEYS.SHOPPING) || '[]'),
+                    weeklyMenu: JSON.parse(localStorage.getItem(STORAGE_KEYS.MENU) || '{}'),
+                    savedRecipes: JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_RECIPES) || '[]')
+                });
+                inventory = st.inventory; shoppingList = st.shoppingList;
+                weeklyMenu = st.weeklyMenu; savedRecipes = st.savedRecipes;
             } catch (err) {
-                inventory = getDefaultInventory();
+                // Dati del browser illeggibili: si riparte da vuoto (senza sovrascrivere finché l'utente non salva)
+                inventory = []; shoppingList = []; weeklyMenu = {}; savedRecipes = [];
             }
+        }
+
+        // Carica alcuni alimenti di esempio (solo su richiesta dell'utente)
+        function loadSampleInventory() {
+            inventory = inventory.concat(getDefaultInventory().map(i => ({ ...i, buyQty: i.qty })));
+            saveData();
+            renderInventory();
+            showToast('Alimenti di esempio caricati: puoi eliminarli quando vuoi.', 'info');
         }
 
         function saveData() {
@@ -129,12 +139,12 @@
             reader.onload = (e) => {
                 try {
                     const data = JSON.parse(e.target.result);
-                    if (!Array.isArray(data.inventory)) throw new Error('Formato non valido');
-                    inventory = data.inventory || [];
-                    shoppingList = data.shoppingList || [];
-                    weeklyMenu = data.weeklyMenu || {};
-                    savedRecipes = data.savedRecipes || [];
-                    sanitizeIds();
+                    // Prima si valida tutto: se qualcosa non va, i dati attuali restano intatti
+                    const st = normalizeState(data);
+                    inventory = st.inventory;
+                    shoppingList = st.shoppingList;
+                    weeklyMenu = st.weeklyMenu;
+                    savedRecipes = st.savedRecipes;
                     if (data.barcodes && typeof data.barcodes === 'object' && !Array.isArray(data.barcodes) && typeof barcodeCache !== 'undefined') {
                         Object.entries(data.barcodes).forEach(([code, v]) => {
                             if (isValidBarcode(code) && v && typeof v.name === 'string') rememberBarcode(code, v);
@@ -142,7 +152,7 @@
                     }
                     saveData();
                     switchTab(currentTab);
-                    showToast('Backup importato con successo!');
+                    showToast(st.skipped > 0 ? `Backup importato (${st.skipped} elementi non validi ignorati).` : 'Backup importato con successo!');
                 } catch (err) {
                     showToast('File di backup non valido.', 'error');
                 }

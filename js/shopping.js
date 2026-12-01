@@ -112,6 +112,15 @@
             });
         }
 
+        // Modifica la quantità da comprare (minimo: un passo)
+        function adjustShoppingQty(id, dir) {
+            const item = shoppingList.find(i => i.id === id);
+            if (!item) return;
+            const step = qtyStep(item.unit);
+            item.qty = Math.max(step, parseFloat((item.qty + dir * step).toFixed(2)));
+            saveData(); renderShoppingList();
+        }
+
         function deleteShoppingItem(id) {
             shoppingList = shoppingList.filter(i => i.id !== id);
             saveData(); renderShoppingList();
@@ -129,15 +138,20 @@
             }
 
             container.innerHTML = shoppingList.map(item => `
-                <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70">
-                    <label class="flex items-center gap-3 flex-1 cursor-pointer">
-                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingCheck('${item.id}')" class="w-5 h-5 text-emerald-600 rounded-md cursor-pointer">
-                        <div class="${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}">
-                            <p class="text-sm font-bold">${escapeHtml(item.name)}${item.auto ? ' <span class="ml-1 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[10px] font-bold align-middle">Finito</span>' : ''}</p>
-                            <p class="text-xs text-slate-500">${formatQty(item.qty)} ${escapeHtml(item.unit)} · <span class="font-semibold">${item.location}</span></p>
+                <div class="p-3.5 flex items-center justify-between gap-2 hover:bg-slate-50/70">
+                    <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingCheck('${item.id}')" class="w-5 h-5 text-emerald-600 rounded-md cursor-pointer flex-shrink-0">
+                        <div class="min-w-0 ${item.checked ? 'line-through text-slate-400' : 'text-slate-800'}">
+                            <p class="text-sm font-bold truncate">${escapeHtml(item.name)}${item.auto ? ' <span class="ml-1 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[10px] font-bold align-middle">Finito</span>' : ''}</p>
+                            <p class="text-xs text-slate-500 font-semibold">${escapeHtml(item.location)}</p>
                         </div>
                     </label>
-                    <button onclick="deleteShoppingItem('${item.id}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg"><i class="fa-solid fa-trash text-xs"></i></button>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                        <button onclick="adjustShoppingQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm" title="Diminuisci">−</button>
+                        <span class="min-w-[4.5rem] text-center text-xs font-bold text-slate-700">${formatQty(item.qty)} ${escapeHtml(item.unit)}</span>
+                        <button onclick="adjustShoppingQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm" title="Aumenta">+</button>
+                    </div>
+                    <button onclick="deleteShoppingItem('${item.id}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg flex-shrink-0"><i class="fa-solid fa-trash text-xs"></i></button>
                 </div>`).join('');
         }
 

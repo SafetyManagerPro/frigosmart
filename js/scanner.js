@@ -63,26 +63,55 @@
             return { qty: Math.round(n * 100) / 100, unit: u };
         }
 
+        // Codici per uso interno del negozio (peso variabile, banco): non identificano un prodotto reale
+        function isStoreInternalCode(code) {
+            const c = String(code);
+            if (c.length === 13) return /^2/.test(c) || /^0[24]/.test(c);
+            if (c.length === 12) return /^[24]/.test(c);
+            return false;
+        }
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        // Un tentativo ripetuto: il servizio a volte risponde con una pagina HTML (troppe richieste)
+        async function fetchProductJson(url) {
+            for (let attempt = 0; attempt < 2; attempt++) {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 8000);
+                try {
+                    const res = await fetch(url, { signal: ctrl.signal });
+                    if (res.status === 404) return null;
+                    if (res.ok) {
+                        const text = await res.text();
+                        try { return JSON.parse(text); } catch (e) { /* non è JSON: si riprova */ }
+                    }
+                } catch (e) {
+                    if (typeof navigator !== 'undefined' && navigator.onLine === false) { const err = new Error('offline'); err.code = 'offline'; throw err; }
+                } finally {
+                    clearTimeout(timer);
+                }
+                if (attempt === 0) await sleep(1200);
+            }
+            const err = new Error('service');
+            err.code = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'service';
+            throw err;
+        }
+
         async function lookupBarcode(code) {
             if (barcodeCache[code]) return { found: true, fromCache: true, brand: '', ...barcodeCache[code] };
+            if (isStoreInternalCode(code)) return { found: false, internal: true };
 
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), 8000);
-            try {
-                const url = `https://world.openfoodfacts.org/api/v3/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_it,generic_name_it,brands,quantity`;
-                const res = await fetch(url, { signal: ctrl.signal });
-                if (res.status === 404) return { found: false };
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
-                const p = data && data.product;
-                if (!p) return { found: false };
-                const name = String(p.product_name_it || p.product_name || p.generic_name_it || '').trim();
-                if (!name) return { found: false };
-                const q = parseProductQuantity(p.quantity) || {};
-                return { found: true, name: name.slice(0, 120), brand: String(p.brands || '').split(',')[0].trim(), qty: q.qty || null, unit: q.unit || '' };
-            } finally {
-                clearTimeout(timer);
-            }
+            const url = `https://world.openfoodfacts.org/api/v3/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_it,generic_name_it,brands,quantity,categories_tags`;
+            const data = await fetchProductJson(url);
+            const p = data && data.product;
+            if (!p) return { found: false };
+            const name = String(p.product_name_it || p.product_name || p.generic_name_it || '').trim();
+            if (!name) return { found: false };
+            const q = parseProductQuantity(p.quantity) || {};
+            return {
+                found: true, name: name.slice(0, 120), brand: String(p.brands || '').split(',')[0].trim(),
+                qty: q.qty || null, unit: q.unit || '', offTags: Array.isArray(p.categories_tags) ? p.categories_tags.slice(0, 30) : []
+            };
         }
 
         // ---------------------------- Interfaccia scanner ----------------------------
@@ -214,7 +243,7 @@
             try {
                 result = { code, ...(await lookupBarcode(code)) };
             } catch (err) {
-                result = { code, found: false, offline: true };
+                result = { code, found: false, error: (err && err.code) || 'service' };
             }
             if (scannerOnResult !== onResult) return;
             document.getElementById('scanner-modal').classList.add('hidden');
@@ -222,7 +251,9 @@
             if (onResult) onResult(result);
 
             if (result.found) showToast(`Trovato: ${result.name}${result.fromCache ? '' : (result.brand ? ' (' + result.brand + ')' : '')}`);
-            else if (result.offline) showToast('Ricerca non riuscita (rete?): scrivi il nome, lo ricorderò per la prossima volta.', 'warning');
+            else if (result.internal) showToast('Codice interno del negozio (peso variabile): scrivi il nome a mano, lo ricorderò.', 'warning');
+            else if (result.error === 'offline') showToast('Sei offline: scrivi il nome a mano, lo ricorderò per la prossima volta.', 'warning');
+            else if (result.error) showToast('Open Food Facts non risponde ora: scrivi il nome, riprova più tardi.', 'warning');
             else showToast('Prodotto non presente nell\'archivio: scrivi il nome, lo ricorderò per la prossima volta.', 'warning');
         }
 
